@@ -1,122 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meet-A-Buddy</title>
+<script defer src="/_vercel/insights/script.js"></script>
+<style>
+:root{--navy:#123a63;--teal:#118a7e;--amber:#d98b1c;--bg:#f3f6f9;--line:#e4e9ef;--muted:#5d6b7a}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:#1d2733}
+button{font:inherit;cursor:pointer}
+.topbar{display:flex;align-items:center;gap:20px;padding:12px 24px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--navy)}
+.mark{width:32px;height:32px;border-radius:9px;background:var(--navy);color:#fff;display:grid;place-items:center}
+.topnav{display:flex;gap:4px;flex:1;overflow-x:auto}
+.topnav button{border:0;background:none;padding:8px 12px;border-radius:8px;color:var(--muted);white-space:nowrap}
+.topnav button.active,.topnav button:hover{background:#e8eef5;color:var(--navy)}
+.profile{font-size:14px;color:var(--muted);white-space:nowrap}
+.shell{display:grid;grid-template-columns:230px 1fr;min-height:calc(100vh - 57px)}
+.sidebar{background:#fff;border-right:1px solid var(--line);padding:16px}
+.side-title{font-size:11px;letter-spacing:.08em;color:var(--muted);margin:18px 8px 6px}
+.side-btn{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:8px;color:#2c3a48}
+.side-btn.active,.side-btn:hover{background:#e8eef5;color:var(--navy);font-weight:600}
+.content{padding:28px;max-width:1200px;width:100%}
+.view{display:none}.view.active{display:block}
+.hero{display:grid;grid-template-columns:1.4fr 1fr;gap:24px;background:linear-gradient(135deg,var(--navy),#1d5a8f);color:#fff;border-radius:20px;padding:32px}
+.hero h1{margin:8px 0;font-size:34px}.hero p{color:#d5e0ef}
+.eyebrow{font-size:12px;letter-spacing:.1em;color:#9fc3e6}
+.hero-card{background:#fff;color:#1d2733;border-radius:16px;padding:20px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{border:0;border-radius:9px;padding:11px 18px;font-weight:600}
+.btn.small{padding:7px 12px;font-size:14px;margin-top:6px}
+.btn.primary{background:var(--teal);color:#fff}.btn.secondary{background:#e8eef5;color:var(--navy)}.btn.warn{background:var(--amber);color:#fff}
+.btn:hover{filter:brightness(.95)}
+.row{display:flex;align-items:center;gap:10px}.row.space{justify-content:space-between}
+.module{color:var(--muted);font-size:14px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px;background:#e8eef5;color:var(--navy)}
+.tag.green{background:#e5f5ec;color:#167a45}.tag.amber{background:#fdf1df;color:#a3640a}
+.progress{height:8px;background:#e8eef5;border-radius:99px;overflow:hidden}.progress span{display:block;height:100%;background:var(--teal)}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:22px 0}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
+.stat label{color:var(--muted);font-size:14px}.stat strong{display:block;font-size:28px;color:var(--navy);margin-top:6px}
+.section-title{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:24px 0 16px}
+.section-title h2{margin:0;color:var(--navy)}.section-title p{margin:4px 0 0;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h3{margin:10px 0 6px;color:var(--navy)}.card p{color:#46545f;margin:6px 0}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px}
+.flow{display:flex;align-items:center;gap:8px;margin:20px 0;flex-wrap:wrap}
+.flow-step{flex:1;min-width:130px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.flow-step small{display:block;color:var(--muted)}.arrow{color:var(--muted);font-size:22px}
+.checklist{display:grid;gap:8px;margin:14px 0}.checklist label{display:flex;gap:8px;align-items:center}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.field{display:grid;gap:6px}.field label{font-weight:600;font-size:14px}
+.field input,.field select,.field textarea{border:1px solid #cfd9e3;border-radius:9px;padding:10px;font:inherit;width:100%}
+.field textarea{min-height:90px}
+.uploader{border:2px dashed #cfd9e3;border-radius:14px;padding:32px;text-align:center;cursor:pointer;background:#f8fafc}
+.uploader.drag{border-color:var(--teal);background:#e5f5ec}
+.upload-list{display:grid;gap:8px;margin-top:12px}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700}
+.video-stage{position:relative;background:#0f2238;color:#fff;border-radius:14px;min-height:320px;display:grid;place-items:center;text-align:center;padding:24px}
+.play{width:68px;height:68px;border-radius:50%;background:var(--teal);display:grid;place-items:center;font-size:26px;cursor:pointer}
+.video-caption{position:absolute;left:16px;bottom:12px;font-size:13px;color:#d5e0ef}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:50}
+.modal{position:fixed;inset:0;background:rgba(10,20,35,.6);display:none;place-items:center;z-index:40;padding:16px}
+.modal.open,.modal.show{display:grid}
+.modal-card{position:relative;background:#fff;border-radius:16px;padding:24px;width:min(720px,100%)}
+.close{position:absolute;top:12px;right:14px;border:0;background:none;font-size:26px}
+.mobile-nav{display:none}
+@media(max-width:860px){
+.sidebar,.topnav,.profile{display:none}.shell{grid-template-columns:1fr}.content{padding:16px 16px 80px}
+.hero,.form-grid,.stat-grid{grid-template-columns:1fr}
+.mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);z-index:20}
+.mobile-nav button{flex:1;border:0;background:none;padding:12px 4px;font-size:13px;color:var(--navy)}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+<div class="brand"><div class="mark">M</div>Meet-A-Buddy</div>
+<nav class="topnav">
+<button data-view="dashboard" class="active">Dashboard</button>
+<button data-view="buddies">Find buddies</button>
+<button data-view="groups">Study groups</button>
+<button data-view="resources">Resources</button>
+<button data-view="upload">Upload content</button>
+<button data-view="livechat">Live chat</button>
+<button data-view="livevideo">Live video</button>
+</nav>
+<div class="profile">Musa • FAC1502</div>
+</header>
+<div class="shell">
+<aside class="sidebar">
+<div class="side-title">LEARNING</div>
+<button class="side-btn active" data-view="dashboard">Dashboard</button>
+<button class="side-btn" data-view="buddies">Find a buddy</button>
+<button class="side-btn" data-view="groups">My study groups</button>
+<button class="side-btn" data-view="sessions">Sessions</button>
+<div class="side-title">CONTENT</div>
+<button class="side-btn" data-view="resources">Resource library</button>
+<button class="side-btn" data-view="upload">Upload content/video</button>
+<button class="side-btn" data-view="moderation">Review & moderation</button>
+<div class="side-title">SUPPORT</div>
+<button class="side-btn" data-view="feedback">Feedback & reporting</button>
+<div class="side-title">LIVE</div>
+<button class="side-btn" data-view="livechat">Live chat</button>
+<button class="side-btn" data-view="livevideo">Live video</button>
+</aside>
+<main class="content">
+<!-- DASHBOARD -->
+<section id="dashboard" class="view active">
+<div class="hero">
+<div>
+<div class="eyebrow">PERSONALISED STUDY HOME</div>
+<h1>Study better, together.</h1>
+<p>Match with verified students in your module, join focused groups, schedule sessions and use approved learning resources.</p>
+<div class="actions">
+<button class="btn primary" data-view="buddies">Find a buddy</button>
+<button class="btn secondary" data-view="groups">Join a group</button>
+</div>
+</div>
+<div class="hero-card">
+<div class="row space">
+<div><b>Next session</b><div class="module">FAC1502 Week 4 Revision</div></div>
+<span class="tag amber">Tue 18:00</span>
+</div>
+<hr style="border:0;border-top:1px solid #e4e9ef;margin:18px 0">
+<div class="module">Preparation progress</div>
+<div class="progress" style="margin:8px 0"><span style="width:65%"></span></div>
+<small>2 of 3 resources completed</small>
+</div>
+</div>
+<div class="stat-grid">
+<div class="stat"><label>Suggested buddies</label><strong>12</strong></div>
+<div class="stat"><label>Active groups</label><strong>3</strong></div>
+<div class="stat"><label>Approved resources</label><strong>24</strong></div>
+</div>
+<div class="section-title"><div><h2>Next best actions</h2><p>One clear step at a time</p></div></div>
+<div class="grid">
+<div class="card">
+<span class="tag">MATCH</span>
+<h3>Complete your profile</h3>
+<p>Add study availability and preferred collaboration style to improve matching.</p>
+<button class="btn secondary small" onclick="notify('Profile editor opened')">Update profile</button>
+</div>
+<div class="card">
+<span class="tag green">GROUP</span>
+<h3>Join Week 4 revision</h3>
+<p>8 students are preparing for the same FAC1502 topic.</p>
+<button class="btn primary small" data-view="groups">View group</button>
+</div>
+<div class="card">
+<span class="tag amber">CONTENT</span>
+<h3>Watch tutor video</h3>
+<p>Complete the approved concept video before Tuesday's session.</p>
+<button class="btn warn small" onclick="openVideo()">Watch video</button>
+</div>
+</div>
+</section>
+<!-- BUDDIES -->
+<section id="buddies" class="view">
+<div class="section-title">
+<div><h2>Find a study buddy</h2><p>Matches use module, region, availability and study preferences.</p></div>
+<button class="btn secondary" onclick="notify('Filters applied')">Filter matches</button>
+</div>
+<div class="grid" id="buddyGrid"></div>
+</section>
+<!-- GROUPS -->
+<section id="groups" class="view">
+<div class="section-title">
+<div><h2>Study groups</h2><p>Structured spaces with goals, rules, sessions and resources.</p></div>
+<button class="btn primary" onclick="notify('New group form opened')">Create group</button>
+</div>
+<div class="panel">
+<div class="row space">
+<div>
+<span class="tag green">ACTIVE GROUP</span>
+<h2 style="color:var(--navy);margin:8px 0">FAC1502 Week 4 Revision</h2>
+<p class="module">8 members • Online • Tuesdays at 18:00</p>
+</div>
+<button class="btn primary" data-view="sessions">Join next session</button>
+</div>
+<div class="flow">
+<div class="flow-step"><b>1. Prepare</b><small>Watch approved video</small></div>
+<div class="arrow">›</div>
+<div class="flow-step"><b>2. Discuss</b><small>Work through Q4</small></div>
+<div class="arrow">›</div>
+<div class="flow-step"><b>3. Contribute</b><small>Upload own summary</small></div>
+<div class="arrow">›</div>
+<div class="flow-step"><b>4. Reflect</b><small>Rate the session</small></div>
+</div>
+<div class="grid">
+<div class="card">
+<h3>This week's tasks</h3>
+<div class="checklist">
+<label><input type="checkbox"> Watch concept video</label>
+<label><input type="checkbox"> Attempt practice question 4</label>
+<label><input type="checkbox"> Upload one-page summary</label>
+</div>
+</div>
+<div class="card">
+<h3>Group controls</h3>
+<p>✓ Academic integrity accepted</p>
+<p>✓ Moderator: Thandi M.</p>
+<button class="btn secondary small" onclick="notify('Content report form opened')">Report content</button>
+</div>
+<div class="card">
+<h3>Shared files</h3>
+<p>Week 4 summary.pdf</p>
+<p>Practice questions.docx</p>
+<button class="btn primary small" data-view="resources">Open library</button>
+</div>
+</div>
+</div>
+</section>
+<!-- SESSIONS -->
+<section id="sessions" class="view">
+<div class="section-title">
+<div><h2>Sessions</h2><p>Plan, join and record evidence of structured study activity.</p></div>
+<button class="btn primary" onclick="notify('Session scheduled for Tuesday 18:00')">Schedule session</button>
+</div>
+<div class="grid">
+<div class="card">
+<span class="tag amber">UPCOMING</span>
+<h3>Week 4 revision</h3>
+<p>Tuesday, 18:00–19:00 • Microsoft Teams</p>
+<button class="btn primary small" onclick="notify('Opening session room')">Join session</button>
+</div>
+<div class="card">
+<span class="tag green">COMPLETED</span>
+<h3>Week 3 concepts</h3>
+<p>6 attendees • 52 minutes • Feedback 4.4/5</p>
+<button class="btn secondary small" onclick="notify('Session evidence opened')">View evidence</button>
+</div>
+<div class="card">
+<h3>Session checklist</h3>
+<p>Goal • Agenda • Moderator • Attendance • Feedback</p>
+</div>
+</div>
+</section>
+<!-- RESOURCES -->
+<section id="resources" class="view">
+<div class="section-title">
+<div><h2>Resource library</h2><p>Approved institutional content is clearly separated from peer-contributed material.</p></div>
+<button class="btn primary" data-view="upload">Upload resource</button>
+</div>
+<div class="actions" style="margin-top:0;margin-bottom:18px">
+<button class="btn secondary small" onclick="filterCards('all')">All</button>
+<button class="btn secondary small" onclick="filterCards('approved')">Approved</button>
+<button class="btn secondary small" onclick="filterCards('peer')">Peer content</button>
+<button class="btn secondary small" onclick="filterCards('video')">Videos</button>
+</div>
+<div class="grid" id="resourceGrid"></div>
+</section>
+<!-- UPLOAD -->
+<section id="upload" class="view">
+<div class="section-title">
+<div><h2>Upload content or video</h2><p>Every item follows metadata, consent, academic-integrity and moderation checks before publication.</p></div>
+</div>
+<div class="flow">
+<div class="flow-step"><b>1. Select file</b><small>PDF, DOCX, PPTX, MP4</small></div>
+<div class="arrow">›</div>
+<div class="flow-step"><b>2. Add details</b><small>Module, topic, owner</small></div>
+<div class="arrow">›</div>
+<div class="flow-step"><b>3. Confirm rights</b><small>Consent and source</small></div>
+<div class="arrow">›</div>
+<div class="flow-step"><b>4. Moderate</b><small>Review and approve</small></div>
+<div class="arrow">›</div>
+<div class="flow-step"><b>5. Publish</b><small>Visible in library</small></div>
+</div>
+<div class="panel">
+<div class="form-grid">
+<div>
+<div class="uploader" id="dropzone">
+<b>Drop files here or click to browse</b>
+<p class="module">Prototype accepts PDF, DOCX, PPTX, JPG and MP4 up to 250 MB</p>
+<input id="fileInput" type="file" multiple hidden accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.mp4,.mov">
+</div>
+<div class="upload-list" id="uploadList"></div>
+</div>
+<div>
+<div class="field"><label>Content title</label><input id="contentTitle" placeholder="e.g. FAC1502 Week 4 concept video"></div>
+<div class="form-grid" style="margin-top:14px">
+<div class="field"><label>Module</label><select><option>FAC1502</option><option>BUS1501</option></select></div>
+<div class="field"><label>Content type</label><select><option>Video</option><option>Study summary</option><option>Practice questions</option><option>Presentation</option></select></div>
+</div>
+<div class="field" style="margin-top:14px"><label>Description</label><textarea placeholder="What will students learn from this resource?"></textarea></div>
+<div class="checklist">
+<label><input type="checkbox" id="rights"> I own this content or have permission to share it.</label>
+<label><input type="checkbox" id="integrity"> The content complies with academic-integrity rules.</label>
+<label><input type="checkbox" id="consent"> Any people shown have consented to publication.</label>
+</div>
+<button class="btn primary" onclick="submitContent()">Submit for moderation</button>
+</div>
+</div>
+</div>
+</section>
+<!-- MODERATION -->
+<section id="moderation" class="view">
+<div class="section-title">
+<div><h2>Moderation queue</h2><p>Prototype reviewer view for quality, ownership, safety and academic integrity.</p></div>
+</div>
+<div class="grid">
+<div class="card">
+<span class="tag amber">PENDING</span>
+<h3>FAC1502 Week 4 explainer.mp4</h3>
+<p>Uploaded by Musa • Video • 42 MB</p>
+<button class="btn primary small" onclick="approve(this)">Approve</button>
+<button class="btn secondary small" onclick="notify('Changes requested')">Request changes</button>
+</div>
+<div class="card">
+<span class="tag amber">PENDING</span>
+<h3>Practice question guide.pdf</h3>
+<p>Uploaded by Lerato • PDF • 1.8 MB</p>
+<button class="btn primary small" onclick="approve(this)">Approve</button>
+<button class="btn secondary small" onclick="notify('Content rejected')">Reject</button>
+</div>
+<div class="card">
+<h3>Review checklist</h3>
+<p>Ownership • Accuracy • Personal data • Academic integrity • Accessibility • Correct module tags</p>
+</div>
+</div>
+</section>
+<!-- FEEDBACK -->
+<section id="feedback" class="view">
+<div class="section-title">
+<div><h2>Feedback and reporting</h2><p>Measure whether the platform improves connection, participation and learning support.</p></div>
+</div>
+<div class="stat-grid">
+<div class="stat"><label>Profile activation</label><strong>68%</strong></div>
+<div class="stat"><label>Group participation</label><strong>74%</strong></div>
+<div class="stat"><label>Session rating</label><strong>4.4/5</strong></div>
+</div>
+<div class="panel">
+<div class="field"><label>What worked well?</label><textarea placeholder="Share your feedback"></textarea></div>
+<div class="field" style="margin-top:14px"><label>What should improve?</label><textarea placeholder="Suggest an improvement"></textarea></div>
+<button class="btn primary" style="margin-top:14px" onclick="notify('Feedback submitted')">Submit feedback</button>
+</div>
+</section>
+<!-- LIVE CHAT -->
+<section id="livechat" class="view">
+<div class="section-title">
+<div><h2>Live study-group chat</h2><p>Chat with members of your active study group in the same Meet-A-Buddy workspace.</p></div>
+<span class="tag green">● LIVE</span>
+</div>
+<div class="panel">
+<div id="liveMessages" style="height:390px;overflow:auto;background:#f8fafc;border-radius:14px;padding:14px">
+<div class="card" style="margin:8px 0;max-width:75%">
+<div class="row"><div class="avatar">L</div><div><b>Lerato</b><div class="module">18:02</div></div></div>
+<p>Hi team, I have added my Week 4 summary to the resource library.</p>
+</div>
+<div class="card" style="margin:8px 0 8px auto;max-width:75%;background:#e5f5ec">
+<div class="row"><div class="avatar" style="background:var(--teal)">M</div><div><b>Musa</b><div class="module">18:04</div></div></div>
+<p>Thanks. Let’s use it with the tutor video before Tuesday’s session.</p>
+</div>
+</div>
+<div style="display:flex;gap:10px;margin-top:14px">
+<input id="liveMsg" placeholder="Type a message to the group" style="flex:1;border:1px solid #cfd9e3;border-radius:9px;padding:11px">
+<button class="btn primary" onclick="sendLiveChat()">Send</button>
+</div>
+</div>
+</section>
+<!-- LIVE VIDEO -->
+<section id="livevideo" class="view">
+<div class="section-title">
+<div><h2>Live video study room</h2><p>Start or join a live FAC1502 study session with your group.</p></div>
+<span class="tag green">● READY</span>
+</div>
+<div class="panel">
+<div id="liveVideoStage" class="video-stage">
+<div>
+<div class="play" style="margin:0 auto 18px" onclick="startLiveVideo()">▶️</div>
+<h3 style="margin:0 0 6px">FAC1502 Week 4 Revision</h3>
+<p style="color:#d5e0ef">Camera and microphone access will be requested when the room starts.</p>
+</div>
+<div class="video-caption">8 group members • Tuesday 18:00–19:00</div>
+</div>
+<div class="actions">
+<button class="btn primary" onclick="startLiveVideo()">Start live video</button>
+<button class="btn secondary" onclick="notify('Invite link copied')">Copy invite link</button>
+<button class="btn secondary" onclick="notify('Session scheduled for Tuesday 18:00')">Schedule session</button>
+</div>
+</div>
+</section>
+</main>
+</div>
+<nav class="mobile-nav">
+<button data-view="dashboard">Home</button>
+<button data-view="buddies">Buddies</button>
+<button data-view="groups">Groups</button>
+<button data-view="upload">Upload</button>
+<button data-view="livechat">Chat</button>
+<button data-view="livevideo">Live</button>
+</nav>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal" id="videoModal">
+<div class="modal-card">
+<button class="close" onclick="closeVideo()">×</button>
+<h2 style="color:var(--navy)">FAC1502 Week 4 concept video</h2>
+<div class="video-stage">
+<div class="play" onclick="notify('Video playback toggled')">▶️</div>
+<div class="video-caption">Approved tutor content • 08:42 • Captions available</div>
+</div>
+<div class="actions">
+<button class="btn primary" onclick="notify('Marked as completed');closeVideo()">Mark complete</button>
+<button class="btn secondary" onclick="notify('Added to group resources')">Add to group</button>
+</div>
+</div>
+</div>
 <script>
 const buddies = [
-    ['Lerato', 'Gauteng', 'Evenings', '92%'],
-    ['Thabo', 'Limpopo', 'Weekends', '88%'],
-    ['Naledi', 'Gauteng', 'Mornings', '84%'],
-    ['Ayanda', 'Mpumalanga', 'Evenings', '81%'],
-    ['Kabelo', 'North West', 'Weekends', '79%'],
-    ['Zanele', 'Gauteng', 'Flexible', '76%']
+   ['Lerato', 'Gauteng', 'Evenings', '92%'],
+   ['Thabo', 'Limpopo', 'Weekends', '88%'],
+   ['Naledi', 'Gauteng', 'Mornings', '84%'],
+   ['Ayanda', 'Mpumalanga', 'Evenings', '81%'],
+   ['Kabelo', 'North West', 'Weekends', '79%'],
+   ['Zanele', 'Gauteng', 'Flexible', '76%']
 ];
 const resources = [
-    ['Week 4 concept video', 'video', 'approved', 'Tutor video • 08:42'],
-    ['Practice questions', 'document', 'approved', 'PDF • 12 questions'],
-    ['Musa’s Week 4 summary', 'document', 'peer', 'Peer contribution • 3 pages'],
-    ['Group session recording', 'video', 'peer', 'Video • 48:10'],
-    ['Tutor slide pack', 'presentation', 'approved', 'PPTX • 18 slides'],
-    ['Exam preparation tips', 'document', 'peer', 'Peer contribution • PDF']
+   ['Week 4 concept video', 'video', 'approved', 'Tutor video • 08:42'],
+   ['Practice questions', 'document', 'approved', 'PDF • 12 questions'],
+   ['Musa’s Week 4 summary', 'document', 'peer', 'Peer contribution • 3 pages'],
+   ['Group session recording', 'video', 'peer', 'Video • 48:10'],
+   ['Tutor slide pack', 'presentation', 'approved', 'PPTX • 18 slides'],
+   ['Exam preparation tips', 'document', 'peer', 'Peer contribution • PDF']
 ];
-
 function drawBuddies() {
-    document.getElementById('buddyGrid').innerHTML = buddies.map((b, i) => `<div class="card"><div class="row"><div class="avatar" style="background:${['#235ba8','#1f9d8b','#f3a42d','#279b5f'][i%4]}">${b[0][0]}</div><div><h3>${b[0]}</h3><div class="module">${b[1]} • ${b[2]}</div></div></div><p>Same module, compatible study schedule and verified profile.</p><div class="row space"><span class="tag green">${b[3]} match</span><button class="btn primary small" onclick="notify('Buddy request sent to ${b[0]}')">Connect</button></div></div>`).join('')
+   document.getElementById('buddyGrid').innerHTML = buddies.map((b, i) => `<div class="card"><div class="row"><div class="avatar" style="background:${['#235ba8','#1f9d8b','#f3a42d','#279b5f'][i%4]}">${b[0][0]}</div><div><h3>${b[0]}</h3><div class="module">${b[1]} • ${b[2]}</div></div></div><p>Same module, compatible study schedule and verified profile.</p><div class="row space"><span class="tag green">${b[3]} match</span><button class="btn primary small" onclick="notify('Buddy request sent to ${b[0]}')">Connect</button></div></div>`).join('')
 }
-
 function drawResources(filter = 'all') {
-    document.getElementById('resourceGrid').innerHTML = resources.filter(r => filter === 'all' || r[1] === filter || r[2] === filter).map(r => `<div class="card resource"><span class="tag ${r[2]==='approved'?'green':'amber'}">${r[2].toUpperCase()}</span><h3>${r[0]}</h3><p>${r[3]}</p><button class="btn secondary small" onclick="${r[1]==='video'?"openVideo()":"notify('Resource opened')"}">${r[1]==='video'?'Watch':'Open'}</button></div>`).join('')
+   document.getElementById('resourceGrid').innerHTML = resources.filter(r => filter === 'all' || r[1] === filter || r[2] === filter).map(r => `<div class="card resource"><span class="tag ${r[2]==='approved'?'green':'amber'}">${r[2].toUpperCase()}</span><h3>${r[0]}</h3><p>${r[3]}</p><button class="btn secondary small" onclick="${r[1]==='video'?"openVideo()":"notify('Resource opened')"}">${r[1]==='video'?'Watch':'Open'}</button></div>`).join('')
 }
-
 function filterCards(f) {
-    drawResources(f)
+   drawResources(f)
 }
 document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
-
 function showView(id) {
-    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-    document.getElementById(id).classList.add('active');
-    document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === id));
-    window.scrollTo({
-        top: 0,
-        behavior: 'smooth'
-    })
+   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+   document.getElementById(id).classList.add('active');
+   document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === id));
+   window.scrollTo({
+       top: 0,
+       behavior: 'smooth'
+   })
 }
-
 function notify(msg) {
-    const t = document.getElementById('toast');
-    t.textContent = msg;
-    t.style.display = 'block';
-    setTimeout(() => t.style.display = 'none', 2300)
+   const t = document.getElementById('toast');
+   t.textContent = msg;
+   t.style.display = 'block';
+   setTimeout(() => t.style.display = 'none', 2300)
 }
-
 function openVideo() {
-    document.getElementById('videoModal').classList.add('open')
+   document.getElementById('videoModal').classList.add('open')
 }
-
 function closeVideo() {
-    document.getElementById('videoModal').classList.remove('open')
+   document.getElementById('videoModal').classList.remove('open')
 }
 const dz = document.getElementById('dropzone'),
-    fi = document.getElementById('fileInput');
+   fi = document.getElementById('fileInput');
 dz.onclick = () => fi.click();
 ['dragenter', 'dragover'].forEach(e => dz.addEventListener(e, x => {
-    x.preventDefault();
-    dz.classList.add('drag')
+   x.preventDefault();
+   dz.classList.add('drag')
 }));
 ['dragleave', 'drop'].forEach(e => dz.addEventListener(e, x => {
-    x.preventDefault();
-    dz.classList.remove('drag')
+   x.preventDefault();
+   dz.classList.remove('drag')
 }));
 dz.addEventListener('drop', e => showFiles(e.dataTransfer.files));
 fi.addEventListener('change', () => showFiles(fi.files));
-
 function showFiles(files) {
-    [...files].forEach(f => {
-        const el = document.createElement('div');
-        el.className = 'upload-item';
-        el.innerHTML = `<div class="file-icon">${f.name.split('.').pop().toUpperCase()}</div><div class="grow"><b>${f.name}</b><div class="module">${(f.size/1024/1024).toFixed(1)} MB</div><div class="bar"><span style="width:100%"></span></div></div><span class="tag green">READY</span>`;
-        document.getElementById('uploadList').appendChild(el)
-    });
-    notify(files.length + ' file(s) added')
+   [...files].forEach(f => {
+       const el = document.createElement('div');
+       el.className = 'upload-item';
+       el.innerHTML = `<div class="file-icon">${f.name.split('.').pop().toUpperCase()}</div><div class="grow"><b>${f.name}</b><div class="module">${(f.size/1024/1024).toFixed(1)} MB</div><div class="bar"><span style="width:100%"></span></div></div><span class="tag green">READY</span>`;
+       document.getElementById('uploadList').appendChild(el)
+   });
+   notify(files.length + ' file(s) added')
 }
-
 function submitContent() {
-    const checks = ['rights', 'integrity', 'consent'].every(id => document.getElementById(id).checked);
-    if (!checks) {
-        notify('Complete all rights and integrity confirmations');
-        return
-    }
-    notify('Content submitted for moderation');
-    showView('moderation')
+   const checks = ['rights', 'integrity', 'consent'].every(id => document.getElementById(id).checked);
+   if (!checks) {
+       notify('Complete all rights and integrity confirmations');
+       return
+   }
+   notify('Content submitted for moderation');
+   showView('moderation')
 }
-
 function approve(btn) {
-    btn.closest('.card').querySelector('.tag').className = 'tag green';
-    btn.closest('.card').querySelector('.tag').textContent = 'APPROVED';
-    btn.remove();
-    notify('Content approved and published')
+   btn.closest('.card').querySelector('.tag').className = 'tag green';
+   btn.closest('.card').querySelector('.tag').textContent = 'APPROVED';
+   btn.remove();
+   notify('Content approved and published')
 }
-
 function sendLiveChat() {
-    const input = document.getElementById('liveMsg');
-    if (!input || !input.value.trim()) return;
-    const box = document.getElementById('liveMessages');
-    const msg = document.createElement('div');
-    msg.className = 'card';
-    msg.style.cssText = 'margin:8px 0 8px auto;max-width:75%;background:#e5f5ec';
-    const safe = input.value.replace(/[<>&]/g, c => ({
-        '<': '&lt;',
-        '>': '&gt;',
-        '&': '&amp;'
-    } [c]));
-    msg.innerHTML = '<div class="row"><div class="avatar" style="background:var(--teal)">M</div><div><b>Musa</b><div class="module">Now</div></div></div><p>' + safe + '</p>';
-    box.appendChild(msg);
-    input.value = '';
-    box.scrollTop = box.scrollHeight;
-    notify('Message sent to study group')
+   const input = document.getElementById('liveMsg');
+   if (!input || !input.value.trim()) return;
+   const box = document.getElementById('liveMessages');
+   const msg = document.createElement('div');
+   msg.className = 'card';
+   msg.style.cssText = 'margin:8px 0 8px auto;max-width:75%;background:#e5f5ec';
+   const safe = input.value.replace(/[<>&]/g, c => ({
+       '<': '&lt;',
+       '>': '&gt;',
+       '&': '&amp;'
+   } [c]));
+   msg.innerHTML = '<div class="row"><div class="avatar" style="background:var(--teal)">M</div><div><b>Musa</b><div class="module">Now</div></div></div><p>' + safe + '</p>';
+   box.appendChild(msg);
+   input.value = '';
+   box.scrollTop = box.scrollHeight;
+   notify('Message sent to study group')
 }
-
 function startLiveVideo() {
-    const stage = document.getElementById('liveVideoStage');
-    stage.innerHTML = '<div><div style="font-size:48px;margin-bottom:12px">🎥</div><h3 style="margin:0 0 8px">Live room started</h3><p style="color:#d5e0ef">FAC1502 Week 4 Revision</p><div style="margin-top:16px"><span class="tag green">Musa connected</span> <span class="tag">Waiting for group members…</span></div></div>';
-    notify('Live video room started')
+   const stage = document.getElementById('liveVideoStage');
+   stage.innerHTML = '<div><div style="font-size:48px;margin-bottom:12px">🎥</div><h3 style="margin:0 0 8px">Live room started</h3><p style="color:#d5e0ef">FAC1502 Week 4 Revision</p><div style="margin-top:16px"><span class="tag green">Musa connected</span> <span class="tag">Waiting for group members…</span></div></div>';
+   notify('Live video room started')
 }
 drawBuddies();
 drawResources();
