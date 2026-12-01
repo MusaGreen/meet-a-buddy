@@ -81,6 +81,16 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 .auth-error{color:#b42318;font-size:14px;min-height:18px}
 .auth-switch{text-align:center;font-size:14px;color:var(--muted);margin-top:14px}
 .linkbtn{border:0;background:none;color:var(--teal);font-weight:600;padding:0}
+.me{display:flex;align-items:center;gap:8px;border:0;background:none;padding:2px;border-radius:999px;color:#2c3a48;font-size:14px}
+.me:hover{background:#e8eef5}
+.avatar img,.avatar-lg img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.avatar.sm{width:30px;height:30px;font-size:13px;overflow:hidden}
+.avatar-lg{width:120px;height:120px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:44px;font-weight:700;overflow:hidden;margin:0 auto 14px}
+.profile-grid{display:grid;grid-template-columns:260px 1fr;gap:18px;align-items:start}
+.profile-grid .panel h3{margin:0 0 14px;color:var(--navy)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{display:flex;gap:6px;align-items:center;border:1px solid #cfd9e3;border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer}
+.chips input:checked+span{color:var(--teal);font-weight:600}
+@media(max-width:860px){.profile-grid{grid-template-columns:1fr}}
 .logout{border:1px solid #cfd9e3;background:#fff;border-radius:8px;padding:7px 10px;font-size:14px;color:var(--navy)}
 @media(max-width:860px){
 .sidebar,.topnav,.profile{display:none}.shell{grid-template-columns:1fr}.content{padding:16px 16px 80px}
@@ -136,7 +146,7 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 <button data-view="livechat">Live chat</button>
 <button data-view="livevideo">Live video</button>
 </nav>
-<div class="profile"><span id="userName">Musa</span><select class="degree-select" aria-label="Filter by degree"></select><button class="logout" onclick="logout()">Log out</button></div>
+<div class="profile"><button class="me" data-view="profile" title="My profile"><div class="avatar sm" id="topAvatar">M</div><span id="userName">Musa</span></button><select class="degree-select" aria-label="Filter by degree"></select><button class="logout" onclick="logout()">Log out</button></div>
 </header>
 <div class="shell">
 <aside class="sidebar">
@@ -151,6 +161,8 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 <button class="side-btn" data-view="moderation">Review & moderation</button>
 <div class="side-title">SUPPORT</div>
 <button class="side-btn" data-view="feedback">Feedback & reporting</button>
+<div class="side-title">ACCOUNT</div>
+<button class="side-btn" data-view="profile">My profile</button>
 <div class="side-title">LIVE</div>
 <button class="side-btn" data-view="livechat">Live chat</button>
 <button class="side-btn" data-view="livevideo">Live video</button>
@@ -191,7 +203,7 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 <span class="tag">MATCH</span>
 <h3>Complete your profile</h3>
 <p>Add study availability and preferred collaboration style to improve matching.</p>
-<button class="btn secondary small" onclick="notify('Profile editor opened')">Update profile</button>
+<button class="btn secondary small" data-view="profile">Update profile</button>
 </div>
 <div class="card">
 <span class="tag green">GROUP</span>
@@ -387,6 +399,63 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 <button class="btn primary" style="margin-top:14px" onclick="notify('Feedback submitted')">Submit feedback</button>
 </div>
 </section>
+<!-- PROFILE -->
+<section id="profile" class="view">
+<div class="section-title">
+<div><h2>My profile</h2><p>Your details and preferences help us match you with the right study buddies.</p></div>
+</div>
+<div class="profile-grid">
+<div class="panel" style="text-align:center">
+<div class="avatar-lg" id="profileAvatar">M</div>
+<b id="profileName"></b>
+<div class="module" id="profileMeta"></div>
+<div class="actions" style="justify-content:center">
+<button class="btn secondary small" onclick="document.getElementById('photoInput').click()">Change photo</button>
+<button class="btn secondary small" onclick="removePhoto()">Remove</button>
+</div>
+<input type="file" id="photoInput" accept="image/*" hidden>
+</div>
+<div style="display:grid;gap:18px">
+<form class="panel" id="profileForm" novalidate>
+<h3>Personal details</h3>
+<div class="form-grid">
+<div class="field"><label for="pfFirst">First name</label><input id="pfFirst" required></div>
+<div class="field"><label for="pfLast">Last name</label><input id="pfLast" required></div>
+<div class="field"><label for="pfEmail">Email</label><input id="pfEmail" disabled></div>
+<div class="field"><label for="pfStudent">Student number</label><input id="pfStudent" inputmode="numeric"></div>
+<div class="field"><label for="pfDegree">Degree</label><select id="pfDegree"></select></div>
+<div class="field"><label for="pfRegion">Region</label><select id="pfRegion"><option value="">Select…</option><option>Eastern Cape</option><option>Free State</option><option>Gauteng</option><option>KwaZulu-Natal</option><option>Limpopo</option><option>Mpumalanga</option><option>North West</option><option>Northern Cape</option><option>Western Cape</option><option>Outside South Africa</option></select></div>
+</div>
+<h3 style="margin-top:22px">Study preferences</h3>
+<div class="field"><label>Availability</label>
+<div class="chips" id="pfAvail">
+<label><input type="checkbox" value="Mornings"><span>Mornings</span></label>
+<label><input type="checkbox" value="Afternoons"><span>Afternoons</span></label>
+<label><input type="checkbox" value="Evenings"><span>Evenings</span></label>
+<label><input type="checkbox" value="Weekends"><span>Weekends</span></label>
+</div></div>
+<div class="form-grid" style="margin-top:14px">
+<div class="field"><label for="pfStyle">Preferred study style</label><select id="pfStyle"><option>Group discussion</option><option>One-on-one</option><option>Quiet co-working</option><option>Quiz each other</option></select></div>
+<div class="field"><label for="pfMode">Meeting preference</label><select id="pfMode"><option>Online</option><option>In person</option><option>Either</option></select></div>
+</div>
+<div class="field" style="margin-top:14px"><label for="pfBio">About me</label><textarea id="pfBio" maxlength="300" placeholder="What are you working on, and what kind of study buddy are you looking for?"></textarea></div>
+<label class="module" style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" id="pfVisible"> Show my profile in buddy suggestions</label>
+<div class="auth-error" id="profileError"></div>
+<button class="btn primary" type="submit">Save changes</button>
+</form>
+<form class="panel" id="passwordForm" novalidate>
+<h3>Change password</h3>
+<div class="field"><label for="pwCurrent">Current password</label><input id="pwCurrent" type="password" autocomplete="current-password"></div>
+<div class="form-grid" style="margin-top:14px">
+<div class="field"><label for="pwNew">New password</label><input id="pwNew" type="password" autocomplete="new-password"></div>
+<div class="field"><label for="pwConfirm">Confirm new password</label><input id="pwConfirm" type="password" autocomplete="new-password"></div>
+</div>
+<div class="auth-error" id="passwordError"></div>
+<button class="btn secondary" type="submit">Update password</button>
+</form>
+</div>
+</div>
+</section>
 <!-- LIVE CHAT -->
 <section id="livechat" class="view">
 <div class="section-title">
@@ -441,6 +510,7 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 <button data-view="upload">Upload</button>
 <button data-view="livechat">Chat</button>
 <button data-view="livevideo">Live</button>
+<button data-view="profile">Profile</button>
 <button onclick="logout()">Log out</button>
 </nav>
 </div>
@@ -670,7 +740,7 @@ function sendLiveChat() {
        '>': '&gt;',
        '&': '&amp;'
    } [c]));
-   msg.innerHTML = '<div class="row"><div class="avatar" style="background:var(--teal)">' + esc(currentUser.first[0]) + '</div><div><b>' + esc(currentUser.first) + '</b><div class="module">Now</div></div></div><p>' + safe + '</p>';
+   msg.innerHTML = '<div class="row"><div class="avatar" style="background:var(--teal);overflow:hidden">' + avatarHtml(currentUser) + '</div><div><b>' + esc(currentUser.first) + '</b><div class="module">Now</div></div></div><p>' + safe + '</p>';
    box.appendChild(msg);
    input.value = '';
    box.scrollTop = box.scrollHeight;
@@ -703,7 +773,7 @@ function startSession(user) {
    currentUser = user;
    localStorage.setItem(SESSION_KEY, user.email);
    document.body.classList.remove('signed-out');
-   document.getElementById('userName').textContent = user.first + ' ' + user.last;
+   renderUser();
    setDegree(user.degree);
    showView('dashboard');
 }
@@ -755,6 +825,82 @@ document.querySelectorAll('.degree-select').forEach(sel => sel.addEventListener(
    const users = getUsers(), u = users.find(x => x.email === currentUser.email);
    if (u) { u.degree = sel.value; currentUser.degree = sel.value; localStorage.setItem(USERS_KEY, JSON.stringify(users)); }
 }));
+/* ---- Profile ---- */
+function saveUser(changes) {
+   const users = getUsers(), u = users.find(x => x.email === currentUser.email);
+   Object.assign(u, changes);
+   localStorage.setItem(USERS_KEY, JSON.stringify(users));
+   currentUser = u;
+   renderUser();
+}
+const avatarHtml = u => u.photo ? `<img src="${u.photo}" alt="">` : esc(u.first[0].toUpperCase());
+function renderUser() {
+   const u = currentUser;
+   document.getElementById('userName').textContent = u.first + ' ' + u.last;
+   document.getElementById('topAvatar').innerHTML = avatarHtml(u);
+   document.getElementById('profileAvatar').innerHTML = avatarHtml(u);
+   document.getElementById('profileName').textContent = u.first + ' ' + u.last;
+   document.getElementById('profileMeta').textContent = DEGREES.find(d => d.id === u.degree).name + (u.region ? ' • ' + u.region : '');
+}
+function fillProfileForm() {
+   const u = currentUser, set = (id, v) => document.getElementById(id).value = v ?? '';
+   set('pfFirst', u.first); set('pfLast', u.last); set('pfEmail', u.email); set('pfStudent', u.studentNo);
+   set('pfDegree', u.degree); set('pfRegion', u.region); set('pfStyle', u.style || 'Group discussion');
+   set('pfMode', u.mode || 'Online'); set('pfBio', u.bio);
+   document.querySelectorAll('#pfAvail input').forEach(c => c.checked = (u.availability || []).includes(c.value));
+   document.getElementById('pfVisible').checked = u.visible !== false;
+   document.getElementById('profileError').textContent = '';
+   document.getElementById('passwordForm').reset();
+   document.getElementById('passwordError').textContent = '';
+}
+document.getElementById('pfDegree').innerHTML = DEGREES.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+document.querySelectorAll('[data-view="profile"]').forEach(b => b.addEventListener('click', () => currentUser && fillProfileForm()));
+document.getElementById('profileForm').addEventListener('submit', e => {
+   e.preventDefault();
+   const v = id => document.getElementById(id).value.trim(), err = document.getElementById('profileError');
+   if (!v('pfFirst') || !v('pfLast')) return err.textContent = 'First and last name are required.';
+   if (v('pfStudent') && !/^\d{6,10}$/.test(v('pfStudent'))) return err.textContent = 'Student number must be 6–10 digits.';
+   err.textContent = '';
+   saveUser({ first: v('pfFirst'), last: v('pfLast'), studentNo: v('pfStudent'), degree: v('pfDegree'), region: v('pfRegion'),
+       style: v('pfStyle'), mode: v('pfMode'), bio: v('pfBio'), visible: document.getElementById('pfVisible').checked,
+       availability: [...document.querySelectorAll('#pfAvail input:checked')].map(c => c.value) });
+   setDegree(currentUser.degree);
+   notify('Profile saved');
+});
+document.getElementById('passwordForm').addEventListener('submit', async e => {
+   e.preventDefault();
+   const val = id => document.getElementById(id).value, err = document.getElementById('passwordError');
+   if (await hashPassword(val('pwCurrent'), currentUser.salt) !== currentUser.hash) return err.textContent = 'Current password is incorrect.';
+   if (val('pwNew').length < 8) return err.textContent = 'New password must be at least 8 characters.';
+   if (val('pwNew') !== val('pwConfirm')) return err.textContent = 'New passwords do not match.';
+   const salt = toHex(crypto.getRandomValues(new Uint8Array(16)));
+   saveUser({ salt, hash: await hashPassword(val('pwNew'), salt) });
+   e.target.reset(); err.textContent = '';
+   notify('Password updated');
+});
+/* Profile photo: crop to a square and shrink to 256px so it fits in browser storage. */
+document.getElementById('photoInput').addEventListener('change', e => {
+   const file = e.target.files[0];
+   e.target.value = '';
+   if (!file) return;
+   if (!file.type.startsWith('image/')) return notify('Please choose an image file');
+   const img = new Image(), url = URL.createObjectURL(file);
+   img.onload = () => {
+       const size = 256, side = Math.min(img.width, img.height), c = document.createElement('canvas');
+       c.width = c.height = size;
+       c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+       URL.revokeObjectURL(url);
+       try { saveUser({ photo: c.toDataURL('image/jpeg', 0.85) }); notify('Profile photo updated'); }
+       catch { notify('Could not save photo – browser storage is full'); }
+   };
+   img.onerror = () => { URL.revokeObjectURL(url); notify('Could not read that image'); };
+   img.src = url;
+});
+function removePhoto() {
+   if (!currentUser.photo) return;
+   saveUser({ photo: null });
+   notify('Profile photo removed');
+}
 setDegree(degreeId);
 const sessionUser = getUsers().find(u => u.email === localStorage.getItem(SESSION_KEY));
 if (sessionUser) startSession(sessionUser); else { document.body.classList.add('signed-out'); showAuth('login'); }
