@@ -67,12 +67,21 @@ button{font:inherit;cursor:pointer}
 .video-stage{position:relative;background:#0f2238;color:#fff;border-radius:14px;min-height:320px;display:grid;place-items:center;text-align:center;padding:24px}
 .play{width:68px;height:68px;border-radius:50%;background:var(--teal);display:grid;place-items:center;font-size:26px;cursor:pointer}
 .video-caption{position:absolute;left:16px;bottom:12px;font-size:13px;color:#d5e0ef}
-.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:50}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:70}
 .modal{position:fixed;inset:0;background:rgba(10,20,35,.6);display:none;place-items:center;z-index:40;padding:16px}
 .modal.open,.modal.show{display:grid}
 .modal-card{position:relative;background:#fff;border-radius:16px;padding:24px;width:min(720px,100%)}
 .close{position:absolute;top:12px;right:14px;border:0;background:none;font-size:26px}
 .mobile-nav{display:none}
+.auth{position:fixed;inset:0;z-index:60;display:none;place-items:center;padding:16px;overflow:auto;background:linear-gradient(135deg,var(--navy),#1d5a8f)}
+body.signed-out .auth{display:grid}body.signed-out .app{display:none}
+.auth-card{background:#fff;border-radius:18px;padding:28px;width:min(440px,100%);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.auth-card .brand{margin-bottom:18px}.auth-card h2{margin:0 0 4px;color:var(--navy)}
+.auth-card form{display:grid;gap:12px;margin-top:16px}.auth-card .btn{width:100%;margin-top:4px}
+.auth-error{color:#b42318;font-size:14px;min-height:18px}
+.auth-switch{text-align:center;font-size:14px;color:var(--muted);margin-top:14px}
+.linkbtn{border:0;background:none;color:var(--teal);font-weight:600;padding:0}
+.logout{border:1px solid #cfd9e3;background:#fff;border-radius:8px;padding:7px 10px;font-size:14px;color:var(--navy)}
 @media(max-width:860px){
 .sidebar,.topnav,.profile{display:none}.shell{grid-template-columns:1fr}.content{padding:16px 16px 80px}
 .hero,.form-grid,.stat-grid{grid-template-columns:1fr}
@@ -81,7 +90,40 @@ button{font:inherit;cursor:pointer}
 .mobile-nav button{flex:1;border:0;background:none;padding:12px 4px;font-size:13px;color:var(--navy)}}
 </style>
 </head>
-<body>
+<body class="signed-out">
+<div class="auth" id="auth">
+<div class="auth-card">
+<div class="brand"><div class="mark">M</div>Meet-A-Buddy</div>
+<div id="loginPane">
+<h2>Welcome back</h2><p class="module">Log in to your study space.</p>
+<form id="loginForm" novalidate>
+<div class="field"><label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="email" required></div>
+<div class="field"><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
+<div class="auth-error" id="loginError"></div>
+<button class="btn primary" type="submit">Log in</button>
+</form>
+<div class="auth-switch">New here? <button class="linkbtn" type="button" onclick="showAuth('signup')">Create an account</button></div>
+</div>
+<div id="signupPane" hidden>
+<h2>Create your account</h2><p class="module">Find study buddies in your degree.</p>
+<form id="signupForm" novalidate>
+<div class="form-grid">
+<div class="field"><label for="suFirst">First name</label><input id="suFirst" autocomplete="given-name" required></div>
+<div class="field"><label for="suLast">Last name</label><input id="suLast" autocomplete="family-name" required></div>
+</div>
+<div class="field"><label for="suEmail">Email</label><input id="suEmail" type="email" autocomplete="email" required></div>
+<div class="field"><label for="suStudent">Student number</label><input id="suStudent" inputmode="numeric" required></div>
+<div class="field"><label for="suDegree">Degree</label><select id="suDegree"></select></div>
+<div class="field"><label for="suPassword">Password</label><input id="suPassword" type="password" autocomplete="new-password" minlength="8" required></div>
+<div class="field"><label for="suConfirm">Confirm password</label><input id="suConfirm" type="password" autocomplete="new-password" required></div>
+<label class="module" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="suTerms"> I agree to the community and academic-integrity rules.</label>
+<div class="auth-error" id="signupError"></div>
+<button class="btn primary" type="submit">Sign up</button>
+</form>
+<div class="auth-switch">Already have an account? <button class="linkbtn" type="button" onclick="showAuth('login')">Log in</button></div>
+</div>
+</div>
+</div>
 <div class="app">
 <header class="topbar">
 <div class="brand"><div class="mark">M</div>Meet-A-Buddy</div>
@@ -94,7 +136,7 @@ button{font:inherit;cursor:pointer}
 <button data-view="livechat">Live chat</button>
 <button data-view="livevideo">Live video</button>
 </nav>
-<div class="profile"><span>Musa</span><select class="degree-select" aria-label="Filter by degree"></select></div>
+<div class="profile"><span id="userName">Musa</span><select class="degree-select" aria-label="Filter by degree"></select><button class="logout" onclick="logout()">Log out</button></div>
 </header>
 <div class="shell">
 <aside class="sidebar">
@@ -399,6 +441,7 @@ button{font:inherit;cursor:pointer}
 <button data-view="upload">Upload</button>
 <button data-view="livechat">Chat</button>
 <button data-view="livevideo">Live</button>
+<button onclick="logout()">Log out</button>
 </nav>
 </div>
 <div class="toast" id="toast"></div>
@@ -627,7 +670,7 @@ function sendLiveChat() {
        '>': '&gt;',
        '&': '&amp;'
    } [c]));
-   msg.innerHTML = '<div class="row"><div class="avatar" style="background:var(--teal)">M</div><div><b>Musa</b><div class="module">Now</div></div></div><p>' + safe + '</p>';
+   msg.innerHTML = '<div class="row"><div class="avatar" style="background:var(--teal)">' + esc(currentUser.first[0]) + '</div><div><b>' + esc(currentUser.first) + '</b><div class="module">Now</div></div></div><p>' + safe + '</p>';
    box.appendChild(msg);
    input.value = '';
    box.scrollTop = box.scrollHeight;
@@ -635,14 +678,86 @@ function sendLiveChat() {
 }
 function startLiveVideo() {
    const stage = document.getElementById('liveVideoStage');
-   stage.innerHTML = '<div><div style="font-size:48px;margin-bottom:12px">🎥</div><h3 style="margin:0 0 8px">Live room started</h3><p style="color:#d5e0ef">FAC1502 Week 4 Revision</p><div style="margin-top:16px"><span class="tag green">Musa connected</span> <span class="tag">Waiting for group members…</span></div></div>';
+   stage.innerHTML = '<div><div style="font-size:48px;margin-bottom:12px">🎥</div><h3 style="margin:0 0 8px">Live room started</h3><p style="color:#d5e0ef">FAC1502 Week 4 Revision</p><div style="margin-top:16px"><span class="tag green">' + esc(currentUser.first) + ' connected</span> <span class="tag">Waiting for group members…</span></div></div>';
    notify('Live video room started')
 }
 document.querySelectorAll('.degree-select').forEach(s => {
    s.innerHTML = DEGREES.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
    s.addEventListener('change', () => { setDegree(s.value); notify('Showing ' + degree().name) });
 });
+/* ---- Accounts (browser storage prototype; replace with Supabase Auth for production) ---- */
+const USERS_KEY = 'mab-users', SESSION_KEY = 'mab-session';
+let currentUser = null;
+const getUsers = () => JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
+const toHex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+async function hashPassword(password, salt) {
+   return toHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + password)));
+}
+function showAuth(which) {
+   document.getElementById('loginPane').hidden = which !== 'login';
+   document.getElementById('signupPane').hidden = which !== 'signup';
+   document.getElementById('loginError').textContent = document.getElementById('signupError').textContent = '';
+   document.getElementById(which === 'login' ? 'loginEmail' : 'suFirst').focus();
+}
+function startSession(user) {
+   currentUser = user;
+   localStorage.setItem(SESSION_KEY, user.email);
+   document.body.classList.remove('signed-out');
+   document.getElementById('userName').textContent = user.first + ' ' + user.last;
+   setDegree(user.degree);
+   showView('dashboard');
+}
+function logout() {
+   localStorage.removeItem(SESSION_KEY);
+   currentUser = null;
+   document.getElementById('loginForm').reset();
+   document.body.classList.add('signed-out');
+   showAuth('login');
+   notify('You have been logged out');
+}
+document.getElementById('suDegree').innerHTML = DEGREES.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+document.getElementById('signupForm').addEventListener('submit', async e => {
+   e.preventDefault();
+   const v = id => document.getElementById(id).value.trim();
+   const err = document.getElementById('signupError');
+   const email = v('suEmail').toLowerCase(), pw = document.getElementById('suPassword').value;
+   if (!v('suFirst') || !v('suLast') || !email || !v('suStudent')) return err.textContent = 'Please fill in all fields.';
+   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err.textContent = 'Enter a valid email address.';
+   if (!/^\d{6,10}$/.test(v('suStudent'))) return err.textContent = 'Student number must be 6–10 digits.';
+   if (pw.length < 8) return err.textContent = 'Password must be at least 8 characters.';
+   if (pw !== document.getElementById('suConfirm').value) return err.textContent = 'Passwords do not match.';
+   if (!document.getElementById('suTerms').checked) return err.textContent = 'Please accept the community rules.';
+   const users = getUsers();
+   if (users.some(u => u.email === email)) return err.textContent = 'An account with this email already exists.';
+   const salt = toHex(crypto.getRandomValues(new Uint8Array(16)));
+   const user = { first: v('suFirst'), last: v('suLast'), email, studentNo: v('suStudent'), degree: v('suDegree'), salt, hash: await hashPassword(pw, salt), created: Date.now() };
+   users.push(user);
+   localStorage.setItem(USERS_KEY, JSON.stringify(users));
+   e.target.reset();
+   startSession(user);
+   notify('Welcome to Meet-A-Buddy, ' + user.first + '!');
+});
+document.getElementById('loginForm').addEventListener('submit', async e => {
+   e.preventDefault();
+   const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+   const pw = document.getElementById('loginPassword').value;
+   const user = getUsers().find(u => u.email === email);
+   if (!user || await hashPassword(pw, user.salt) !== user.hash) {
+       document.getElementById('loginError').textContent = 'Incorrect email or password.';
+       return;
+   }
+   startSession(user);
+   notify('Welcome back, ' + user.first);
+});
+/* Degree changes made from the top bar are saved to the signed-in user's profile. */
+document.querySelectorAll('.degree-select').forEach(sel => sel.addEventListener('change', () => {
+   if (!currentUser) return;
+   const users = getUsers(), u = users.find(x => x.email === currentUser.email);
+   if (u) { u.degree = sel.value; currentUser.degree = sel.value; localStorage.setItem(USERS_KEY, JSON.stringify(users)); }
+}));
 setDegree(degreeId);
+const sessionUser = getUsers().find(u => u.email === localStorage.getItem(SESSION_KEY));
+if (sessionUser) startSession(sessionUser); else { document.body.classList.add('signed-out'); showAuth('login'); }
 loadStored().catch(() => notify('Browser storage unavailable'));
 </script>
 </body>
