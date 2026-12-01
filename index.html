@@ -15,7 +15,10 @@ button{font:inherit;cursor:pointer}
 .topnav{display:flex;gap:4px;flex:1;overflow-x:auto}
 .topnav button{border:0;background:none;padding:8px 12px;border-radius:8px;color:var(--muted);white-space:nowrap}
 .topnav button.active,.topnav button:hover{background:#e8eef5;color:var(--navy)}
-.profile{font-size:14px;color:var(--muted);white-space:nowrap}
+.profile{font-size:14px;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:8px}
+.degree-select{border:1px solid #cfd9e3;border-radius:8px;padding:7px 10px;font:inherit;font-size:14px;color:var(--navy);background:#fff;max-width:240px}
+.degree-bar{display:none}
+.empty{color:var(--muted);padding:24px;text-align:center;border:1px dashed #cfd9e3;border-radius:14px;grid-column:1/-1}
 .shell{display:grid;grid-template-columns:230px 1fr;min-height:calc(100vh - 57px)}
 .sidebar{background:#fff;border-right:1px solid var(--line);padding:16px}
 .side-title{font-size:11px;letter-spacing:.08em;color:var(--muted);margin:18px 8px 6px}
@@ -57,6 +60,9 @@ button{font:inherit;cursor:pointer}
 .uploader{border:2px dashed #cfd9e3;border-radius:14px;padding:32px;text-align:center;cursor:pointer;background:#f8fafc}
 .uploader.drag{border-color:var(--teal);background:#e5f5ec}
 .upload-list{display:grid;gap:8px;margin-top:12px}
+.upload-item{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:10px}
+.file-icon{width:44px;height:44px;border-radius:8px;background:#e8eef5;color:var(--navy);display:grid;place-items:center;font-size:11px;font-weight:700}
+.grow{flex:1;min-width:0;overflow-wrap:anywhere}
 .avatar{width:36px;height:36px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700}
 .video-stage{position:relative;background:#0f2238;color:#fff;border-radius:14px;min-height:320px;display:grid;place-items:center;text-align:center;padding:24px}
 .play{width:68px;height:68px;border-radius:50%;background:var(--teal);display:grid;place-items:center;font-size:26px;cursor:pointer}
@@ -70,6 +76,7 @@ button{font:inherit;cursor:pointer}
 @media(max-width:860px){
 .sidebar,.topnav,.profile{display:none}.shell{grid-template-columns:1fr}.content{padding:16px 16px 80px}
 .hero,.form-grid,.stat-grid{grid-template-columns:1fr}
+.degree-bar{display:block;padding:12px 16px 0}.degree-bar .degree-select{width:100%;max-width:none}
 .mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);z-index:20}
 .mobile-nav button{flex:1;border:0;background:none;padding:12px 4px;font-size:13px;color:var(--navy)}}
 </style>
@@ -87,7 +94,7 @@ button{font:inherit;cursor:pointer}
 <button data-view="livechat">Live chat</button>
 <button data-view="livevideo">Live video</button>
 </nav>
-<div class="profile">Musa • FAC1502</div>
+<div class="profile"><span>Musa</span><select class="degree-select" aria-label="Filter by degree"></select></div>
 </header>
 <div class="shell">
 <aside class="sidebar">
@@ -107,6 +114,7 @@ button{font:inherit;cursor:pointer}
 <button class="side-btn" data-view="livevideo">Live video</button>
 </aside>
 <main class="content">
+<div class="degree-bar"><select class="degree-select" aria-label="Filter by degree"></select></div>
 <!-- DASHBOARD -->
 <section id="dashboard" class="view active">
 <div class="hero">
@@ -409,27 +417,110 @@ button{font:inherit;cursor:pointer}
 </div>
 </div>
 <script>
+/* Degrees: each one lists its modules; the first module is used as the "current" module on the page. */
+const DEGREES = [
+   { id: 'bcom-acc', name: 'BCom Accounting', modules: ['FAC1502', 'FAC1503', 'TAX1501'] },
+   { id: 'bcom-bm', name: 'BCom Business Management', modules: ['BUS1501', 'MNB1501', 'ECS1501'] },
+   { id: 'bsc-comp', name: 'BSc Computing', modules: ['COS1511', 'INF1520', 'MAT1503'] },
+   { id: 'ba-law', name: 'LLB Law', modules: ['PVL1501', 'CMY1501', 'ILW1501'] }
+];
 const buddies = [
-   ['Lerato', 'Gauteng', 'Evenings', '92%'],
-   ['Thabo', 'Limpopo', 'Weekends', '88%'],
-   ['Naledi', 'Gauteng', 'Mornings', '84%'],
-   ['Ayanda', 'Mpumalanga', 'Evenings', '81%'],
-   ['Kabelo', 'North West', 'Weekends', '79%'],
-   ['Zanele', 'Gauteng', 'Flexible', '76%']
+   ['Lerato', 'Gauteng', 'Evenings', '92%', 'bcom-acc'],
+   ['Thabo', 'Limpopo', 'Weekends', '88%', 'bcom-acc'],
+   ['Naledi', 'Gauteng', 'Mornings', '84%', 'bcom-acc'],
+   ['Ayanda', 'Mpumalanga', 'Evenings', '81%', 'bcom-bm'],
+   ['Kabelo', 'North West', 'Weekends', '79%', 'bcom-bm'],
+   ['Zanele', 'Gauteng', 'Flexible', '76%', 'bcom-bm'],
+   ['Sipho', 'KwaZulu-Natal', 'Evenings', '90%', 'bsc-comp'],
+   ['Palesa', 'Free State', 'Mornings', '83%', 'bsc-comp'],
+   ['Karabo', 'Gauteng', 'Weekends', '87%', 'ba-law'],
+   ['Nomsa', 'Eastern Cape', 'Flexible', '78%', 'ba-law']
 ];
 const resources = [
-   ['Week 4 concept video', 'video', 'approved', 'Tutor video • 08:42'],
-   ['Practice questions', 'document', 'approved', 'PDF • 12 questions'],
-   ['Musa’s Week 4 summary', 'document', 'peer', 'Peer contribution • 3 pages'],
-   ['Group session recording', 'video', 'peer', 'Video • 48:10'],
-   ['Tutor slide pack', 'presentation', 'approved', 'PPTX • 18 slides'],
-   ['Exam preparation tips', 'document', 'peer', 'Peer contribution • PDF']
+   ['Week 4 concept video', 'video', 'approved', 'Tutor video • 08:42', 'bcom-acc'],
+   ['Practice questions', 'document', 'approved', 'PDF • 12 questions', 'bcom-acc'],
+   ['Musa’s Week 4 summary', 'document', 'peer', 'Peer contribution • 3 pages', 'bcom-acc'],
+   ['Group session recording', 'video', 'peer', 'Video • 48:10', 'bcom-bm'],
+   ['Tutor slide pack', 'presentation', 'approved', 'PPTX • 18 slides', 'bcom-bm'],
+   ['Exam preparation tips', 'document', 'peer', 'Peer contribution • PDF', 'bcom-bm'],
+   ['Intro to C++ lecture', 'video', 'approved', 'Tutor video • 22:15', 'bsc-comp'],
+   ['Algorithms cheat sheet', 'document', 'peer', 'Peer contribution • PDF', 'bsc-comp'],
+   ['Law of persons summary', 'document', 'approved', 'PDF • 9 pages', 'ba-law'],
+   ['Case briefing walkthrough', 'video', 'peer', 'Video • 15:30', 'ba-law']
 ];
-function drawBuddies() {
-   document.getElementById('buddyGrid').innerHTML = buddies.map((b, i) => `<div class="card"><div class="row"><div class="avatar" style="background:${['#235ba8','#1f9d8b','#f3a42d','#279b5f'][i%4]}">${b[0][0]}</div><div><h3>${b[0]}</h3><div class="module">${b[1]} • ${b[2]}</div></div></div><p>Same module, compatible study schedule and verified profile.</p><div class="row space"><span class="tag green">${b[3]} match</span><button class="btn primary small" onclick="notify('Buddy request sent to ${b[0]}')">Connect</button></div></div>`).join('')
+let degreeId = localStorage.getItem('mab-degree') || DEGREES[0].id;
+if (!DEGREES.some(d => d.id === degreeId)) degreeId = DEGREES[0].id;
+const degree = () => DEGREES.find(d => d.id === degreeId);
+const emptyMsg = what => `<div class="empty">No ${what} for ${degree().name} yet.</div>`;
+/* Swap the page's hard-coded module code for the selected degree's main module. */
+let shownModule = 'FAC1502';
+function swapModuleText(to) {
+   if (to === shownModule) return;
+   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+   while (w.nextNode()) if (w.currentNode.nodeValue.includes(shownModule)) w.currentNode.nodeValue = w.currentNode.nodeValue.split(shownModule).join(to);
+   document.querySelectorAll('[placeholder]').forEach(el => el.placeholder = el.placeholder.split(shownModule).join(to));
+   shownModule = to;
 }
-function drawResources(filter = 'all') {
-   document.getElementById('resourceGrid').innerHTML = resources.filter(r => filter === 'all' || r[1] === filter || r[2] === filter).map(r => `<div class="card resource"><span class="tag ${r[2]==='approved'?'green':'amber'}">${r[2].toUpperCase()}</span><h3>${r[0]}</h3><p>${r[3]}</p><button class="btn secondary small" onclick="${r[1]==='video'?"openVideo()":"notify('Resource opened')"}">${r[1]==='video'?'Watch':'Open'}</button></div>`).join('')
+function setDegree(id) {
+   degreeId = id;
+   localStorage.setItem('mab-degree', id);
+   document.querySelectorAll('.degree-select').forEach(s => s.value = id);
+   const d = degree();
+   swapModuleText(d.modules[0]);
+   const modSel = document.querySelector('#upload select');
+   modSel.innerHTML = d.modules.map(m => `<option>${m}</option>`).join('');
+   drawBuddies();
+   drawResources();
+}
+function drawBuddies() {
+   const list = buddies.filter(b => b[4] === degreeId);
+   document.getElementById('buddyGrid').innerHTML = list.length ? list.map((b, i) => `<div class="card"><div class="row"><div class="avatar" style="background:${['#235ba8','#1f9d8b','#f3a42d','#279b5f'][i%4]}">${b[0][0]}</div><div><h3>${b[0]}</h3><div class="module">${b[1]} • ${b[2]}</div></div></div><p>Same module, compatible study schedule and verified profile.</p><div class="row space"><span class="tag green">${b[3]} match</span><button class="btn primary small" onclick="notify('Buddy request sent to ${b[0]}')">Connect</button></div></div>`).join('') : emptyMsg('study buddies')
+}
+let currentFilter = 'all', storedItems = [];
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function drawResources(filter = currentFilter) {
+   currentFilter = filter;
+   const match = (kind, status) => filter === 'all' || kind === filter || status === filter;
+   const uploaded = storedItems.filter(r => (r.degree || 'bcom-acc') === degreeId && match(r.kind, 'peer')).map(r => `<div class="card resource"><span class="tag amber">YOUR UPLOAD</span><h3>${esc(r.title)}</h3><p>${esc(r.module)} • ${esc(r.ctype)} • ${(r.size/1024/1024).toFixed(1)} MB</p>${r.desc?`<p class="module">${esc(r.desc)}</p>`:''}<button class="btn secondary small" onclick="openStored(${r.id})">${r.kind==='video'?'Watch':'Open'}</button> <button class="btn secondary small" onclick="deleteStored(${r.id})">Delete</button></div>`);
+   const builtIn = resources.filter(r => r[4] === degreeId && match(r[1], r[2])).map(r => `<div class="card resource"><span class="tag ${r[2]==='approved'?'green':'amber'}">${r[2].toUpperCase()}</span><h3>${r[0]}</h3><p>${r[3]}</p><button class="btn secondary small" onclick="${r[1]==='video'?"openVideo()":"notify('Resource opened')"}">${r[1]==='video'?'Watch':'Open'}</button></div>`);
+   const all = uploaded.concat(builtIn);
+   document.getElementById('resourceGrid').innerHTML = all.length ? all.join('') : emptyMsg('resources')
+}
+/* ---- Browser storage (IndexedDB) ---- */
+const dbReady = new Promise((res, rej) => {
+   const r = indexedDB.open('meet-a-buddy', 1);
+   r.onupgradeneeded = () => r.result.createObjectStore('uploads', { keyPath: 'id', autoIncrement: true });
+   r.onsuccess = () => res(r.result);
+   r.onerror = () => rej(r.error);
+});
+async function store(mode) { return (await dbReady).transaction('uploads', mode).objectStore('uploads') }
+const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error) });
+async function loadStored() {
+   storedItems = await req((await store('readonly')).getAll());
+   storedItems.reverse();
+   drawResources()
+}
+async function openStored(id) {
+   const item = await req((await store('readonly')).get(id));
+   if (!item) return;
+   const url = URL.createObjectURL(item.file);
+   if (item.kind === 'video') {
+       const m = document.getElementById('videoModal');
+       m.querySelector('h2').textContent = item.title;
+       m.querySelector('.video-stage').innerHTML = `<video src="${url}" controls autoplay style="width:100%;max-height:60vh;border-radius:10px"></video>`;
+       openVideo()
+   } else {
+       const a = document.createElement('a');
+       a.href = url; a.target = '_blank'; a.rel = 'noopener';
+       if (!/^(image\/|application\/pdf)/.test(item.file.type)) a.download = item.name;
+       a.click();
+   }
+   setTimeout(() => URL.revokeObjectURL(url), 60000)
+}
+async function deleteStored(id) {
+   await req((await store('readwrite')).delete(id));
+   notify('Upload deleted');
+   loadStored()
 }
 function filterCards(f) {
    drawResources(f)
@@ -453,8 +544,11 @@ function notify(msg) {
 function openVideo() {
    document.getElementById('videoModal').classList.add('open')
 }
+const defaultVideoModal = document.getElementById('videoModal').innerHTML;
 function closeVideo() {
-   document.getElementById('videoModal').classList.remove('open')
+   const m = document.getElementById('videoModal');
+   m.classList.remove('open');
+   m.innerHTML = defaultVideoModal.split('FAC1502').join(shownModule)
 }
 const dz = document.getElementById('dropzone'),
    fi = document.getElementById('fileInput');
@@ -469,23 +563,51 @@ dz.onclick = () => fi.click();
 }));
 dz.addEventListener('drop', e => showFiles(e.dataTransfer.files));
 fi.addEventListener('change', () => showFiles(fi.files));
+let pendingFiles = [];
+const MAX_BYTES = 250 * 1024 * 1024;
 function showFiles(files) {
+   const list = document.getElementById('uploadList');
+   let added = 0;
    [...files].forEach(f => {
+       if (f.size > MAX_BYTES) { notify(f.name + ' is over 250 MB'); return }
+       pendingFiles.push(f); added++;
        const el = document.createElement('div');
        el.className = 'upload-item';
-       el.innerHTML = `<div class="file-icon">${f.name.split('.').pop().toUpperCase()}</div><div class="grow"><b>${f.name}</b><div class="module">${(f.size/1024/1024).toFixed(1)} MB</div><div class="bar"><span style="width:100%"></span></div></div><span class="tag green">READY</span>`;
-       document.getElementById('uploadList').appendChild(el)
+       el.innerHTML = `<div class="file-icon">${esc(f.name.split('.').pop().toUpperCase())}</div><div class="grow"><b>${esc(f.name)}</b><div class="module">${(f.size/1024/1024).toFixed(1)} MB</div></div><span class="tag green">READY</span>`;
+       list.appendChild(el)
    });
-   notify(files.length + ' file(s) added')
+   fi.value = '';
+   const t = document.getElementById('contentTitle');
+   if (added && !t.value) t.value = pendingFiles[0].name.replace(/\.[^.]+$/, '');
+   if (added) notify(added + ' file(s) added')
 }
-function submitContent() {
+async function submitContent() {
+   if (!pendingFiles.length) { notify('Add at least one file first'); return }
    const checks = ['rights', 'integrity', 'consent'].every(id => document.getElementById(id).checked);
-   if (!checks) {
-       notify('Complete all rights and integrity confirmations');
+   if (!checks) { notify('Complete all rights and integrity confirmations'); return }
+   const sec = document.getElementById('upload'), sel = sec.querySelectorAll('select');
+   const title = document.getElementById('contentTitle').value.trim();
+   const desc = sec.querySelector('textarea').value.trim();
+   try {
+       const os = await store('readwrite');
+       for (const f of pendingFiles) {
+           const kind = f.type.startsWith('video/') ? 'video' : f.type.startsWith('image/') ? 'image' : 'document';
+           await req(os.add({ file: f, name: f.name, size: f.size, kind, desc,
+               title: pendingFiles.length > 1 ? (title ? title + ' – ' : '') + f.name : (title || f.name),
+               module: sel[0].value, ctype: sel[1].value, degree: degreeId, added: Date.now() }));
+       }
+   } catch (e) {
+       notify(e && e.name === 'QuotaExceededError' ? 'Browser storage is full' : 'Could not save upload');
        return
    }
-   notify('Content submitted for moderation');
-   showView('moderation')
+   notify(pendingFiles.length + ' file(s) saved to this browser');
+   pendingFiles = [];
+   document.getElementById('uploadList').innerHTML = '';
+   document.getElementById('contentTitle').value = '';
+   sec.querySelector('textarea').value = '';
+   ['rights', 'integrity', 'consent'].forEach(id => document.getElementById(id).checked = false);
+   await loadStored();
+   showView('resources')
 }
 function approve(btn) {
    btn.closest('.card').querySelector('.tag').className = 'tag green';
@@ -516,8 +638,12 @@ function startLiveVideo() {
    stage.innerHTML = '<div><div style="font-size:48px;margin-bottom:12px">🎥</div><h3 style="margin:0 0 8px">Live room started</h3><p style="color:#d5e0ef">FAC1502 Week 4 Revision</p><div style="margin-top:16px"><span class="tag green">Musa connected</span> <span class="tag">Waiting for group members…</span></div></div>';
    notify('Live video room started')
 }
-drawBuddies();
-drawResources();
+document.querySelectorAll('.degree-select').forEach(s => {
+   s.innerHTML = DEGREES.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+   s.addEventListener('change', () => { setDegree(s.value); notify('Showing ' + degree().name) });
+});
+setDegree(degreeId);
+loadStored().catch(() => notify('Browser storage unavailable'));
 </script>
 </body>
 </html>
