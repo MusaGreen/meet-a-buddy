@@ -1,96 +1,125 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script defer src="/_vercel/insights/script.js"></script>
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/@exampledev/new.css@1.1.2/new.min.css"
-    />
-    <title>Vercel HTML Starter</title>
-    <meta
-      name="description"
-      content="High-performance HTML based website template."
-    />
-  </head>
-  <body>
-    <h1>Vercel HTML Starter</h1>
-    <p>
-      This template is a simple, but powerful single
-      <code>index.html</code> file deployed to
-      <a href="https://vercel.com">Vercel</a>. When your site is deployed, all
-      static assets (like HTML, JavaScript, CSS, images, and more) are deployed
-      globally to every
-      <a href="https://vercel.com/docs/concepts/edge-network/overview"
-        >Vercel Edge Network</a
-      >
-      region.
-    </p>
-    <h2>Simple, privacy-friendly analytics</h2>
-    <p>
-      Want to understand your visitor traffic? Vercel Analytics gives you
-      first-party, privacy-friendly traffic analytics for your HTML site. This
-      template is already configured using the following script:
-    </p>
-    <pre><code>&lt;script defer src="/_vercel/insights/script.js"&gt;&lt;/script&gt;</code></pre>
-    <p>
-      Learn more about
-      <a href="https://vercel.com/analytics">Vercel Analytics</a>.
-    </p>
-    <h2>Integrated with git</h2>
-    <p>
-      Deploying updates to your site is as simple as
-      <code>git push</code> thanks to Vercel's advanced
-      <a href="https://vercel.com/docs/concepts/git">Git Integration</a>.
-      Support for GitHub, GitLab, Bitbucket is zero-configuration, and with the
-      flexible Vercel CLI and API, you can integrate with any tool possible.
-    </p>
-    <p>
-      Learn more about
-      <a href="https://vercel.com/docs/concepts/git">Git Integration</a>.
-    </p>
-    <h2>Fast <code>gzip</code> compression</h2>
-    <p>
-      To help ensure the smallest possible file sizes for your static assets,
-      the Vercel Edge Network compresses files by default using
-      <code>gzip</code>. You can also optionally use
-      <code>brotli</code> compressesion if you prefer.
-    </p>
-    <p>
-      Learn more about
-      <a href="https://vercel.com/docs/concepts/edge-network/compression"
-        >compression</a
-      >.
-    </p>
-    <h2>Advanced routing configuration</h2>
-    <p>
-      Vercel gives you a variety of ways to configure the routing of your
-      website. For example, adding redirects, rewrites, or headers to your page.
-      While you can use <code>vercel.json</code> to define these through JSON,
-      you can also express your routing configuration as code using
-      <a href="https://vercel.com/docs/concepts/functions/edge-middleware"
-        >Vercel Edge Middleware</a
-      >.
-    </p>
-    <p>
-      Middleware runs before the
-      <a href="https://vercel.com/docs/concepts/edge-network/caching"
-        >Vercel Edge Network Cache</a
-      >, so you can configure routing exactly as your application needs. For
-      example, this template uses <code>middleware.js</code> defined in the root
-      of the repository to add additional security headers to the site:
-    </p>
-    <pre><code>referrer-policy: origin-when-cross-origin
-strict-transport-security: max-age=31536000; includeSubDomains; preload
-x-content-type-options: nosniff
-x-dns-prefetch-control: on
-x-frame-options: DENY</code></pre>
-    <p>
-      Learn more about
-      <a href="https://vercel.com/docs/concepts/functions/edge-middleware"
-        >Vercel Edge Middleware</a
-      >.
-    </p>
-  </body>
+<script>
+const buddies = [
+    ['Lerato', 'Gauteng', 'Evenings', '92%'],
+    ['Thabo', 'Limpopo', 'Weekends', '88%'],
+    ['Naledi', 'Gauteng', 'Mornings', '84%'],
+    ['Ayanda', 'Mpumalanga', 'Evenings', '81%'],
+    ['Kabelo', 'North West', 'Weekends', '79%'],
+    ['Zanele', 'Gauteng', 'Flexible', '76%']
+];
+const resources = [
+    ['Week 4 concept video', 'video', 'approved', 'Tutor video • 08:42'],
+    ['Practice questions', 'document', 'approved', 'PDF • 12 questions'],
+    ['Musa’s Week 4 summary', 'document', 'peer', 'Peer contribution • 3 pages'],
+    ['Group session recording', 'video', 'peer', 'Video • 48:10'],
+    ['Tutor slide pack', 'presentation', 'approved', 'PPTX • 18 slides'],
+    ['Exam preparation tips', 'document', 'peer', 'Peer contribution • PDF']
+];
+
+function drawBuddies() {
+    document.getElementById('buddyGrid').innerHTML = buddies.map((b, i) => `<div class="card"><div class="row"><div class="avatar" style="background:${['#235ba8','#1f9d8b','#f3a42d','#279b5f'][i%4]}">${b[0][0]}</div><div><h3>${b[0]}</h3><div class="module">${b[1]} • ${b[2]}</div></div></div><p>Same module, compatible study schedule and verified profile.</p><div class="row space"><span class="tag green">${b[3]} match</span><button class="btn primary small" onclick="notify('Buddy request sent to ${b[0]}')">Connect</button></div></div>`).join('')
+}
+
+function drawResources(filter = 'all') {
+    document.getElementById('resourceGrid').innerHTML = resources.filter(r => filter === 'all' || r[1] === filter || r[2] === filter).map(r => `<div class="card resource"><span class="tag ${r[2]==='approved'?'green':'amber'}">${r[2].toUpperCase()}</span><h3>${r[0]}</h3><p>${r[3]}</p><button class="btn secondary small" onclick="${r[1]==='video'?"openVideo()":"notify('Resource opened')"}">${r[1]==='video'?'Watch':'Open'}</button></div>`).join('')
+}
+
+function filterCards(f) {
+    drawResources(f)
+}
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
+
+function showView(id) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === id));
+    window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+    })
+}
+
+function notify(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 2300)
+}
+
+function openVideo() {
+    document.getElementById('videoModal').classList.add('open')
+}
+
+function closeVideo() {
+    document.getElementById('videoModal').classList.remove('open')
+}
+const dz = document.getElementById('dropzone'),
+    fi = document.getElementById('fileInput');
+dz.onclick = () => fi.click();
+['dragenter', 'dragover'].forEach(e => dz.addEventListener(e, x => {
+    x.preventDefault();
+    dz.classList.add('drag')
+}));
+['dragleave', 'drop'].forEach(e => dz.addEventListener(e, x => {
+    x.preventDefault();
+    dz.classList.remove('drag')
+}));
+dz.addEventListener('drop', e => showFiles(e.dataTransfer.files));
+fi.addEventListener('change', () => showFiles(fi.files));
+
+function showFiles(files) {
+    [...files].forEach(f => {
+        const el = document.createElement('div');
+        el.className = 'upload-item';
+        el.innerHTML = `<div class="file-icon">${f.name.split('.').pop().toUpperCase()}</div><div class="grow"><b>${f.name}</b><div class="module">${(f.size/1024/1024).toFixed(1)} MB</div><div class="bar"><span style="width:100%"></span></div></div><span class="tag green">READY</span>`;
+        document.getElementById('uploadList').appendChild(el)
+    });
+    notify(files.length + ' file(s) added')
+}
+
+function submitContent() {
+    const checks = ['rights', 'integrity', 'consent'].every(id => document.getElementById(id).checked);
+    if (!checks) {
+        notify('Complete all rights and integrity confirmations');
+        return
+    }
+    notify('Content submitted for moderation');
+    showView('moderation')
+}
+
+function approve(btn) {
+    btn.closest('.card').querySelector('.tag').className = 'tag green';
+    btn.closest('.card').querySelector('.tag').textContent = 'APPROVED';
+    btn.remove();
+    notify('Content approved and published')
+}
+
+function sendLiveChat() {
+    const input = document.getElementById('liveMsg');
+    if (!input || !input.value.trim()) return;
+    const box = document.getElementById('liveMessages');
+    const msg = document.createElement('div');
+    msg.className = 'card';
+    msg.style.cssText = 'margin:8px 0 8px auto;max-width:75%;background:#e5f5ec';
+    const safe = input.value.replace(/[<>&]/g, c => ({
+        '<': '&lt;',
+        '>': '&gt;',
+        '&': '&amp;'
+    } [c]));
+    msg.innerHTML = '<div class="row"><div class="avatar" style="background:var(--teal)">M</div><div><b>Musa</b><div class="module">Now</div></div></div><p>' + safe + '</p>';
+    box.appendChild(msg);
+    input.value = '';
+    box.scrollTop = box.scrollHeight;
+    notify('Message sent to study group')
+}
+
+function startLiveVideo() {
+    const stage = document.getElementById('liveVideoStage');
+    stage.innerHTML = '<div><div style="font-size:48px;margin-bottom:12px">🎥</div><h3 style="margin:0 0 8px">Live room started</h3><p style="color:#d5e0ef">FAC1502 Week 4 Revision</p><div style="margin-top:16px"><span class="tag green">Musa connected</span> <span class="tag">Waiting for group members…</span></div></div>';
+    notify('Live video room started')
+}
+drawBuddies();
+drawResources();
+</script>
+</body>
 </html>
