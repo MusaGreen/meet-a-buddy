@@ -529,7 +529,25 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 </div>
 </div>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
+   // ======================================
+// MEET-A-BUDDY SUPABASE CONNECTION
+// ======================================
+
+const SUPABASE_URL =
+  'https://wsepbcyzwwhhfmmsjsat.supabase.co';
+
+const SUPABASE_PUBLISHABLE_KEY =
+  'sb_publishable_CjIFZ8sQSz_RESlZSBSKYQ_ayQR1B_f';
+
+const mabSupabase = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+console.log('Meet-A-Buddy Supabase client initialized!');
 /* Degrees: each one lists its modules; the first module is used as the "current" module on the page. */
 const DEGREES = [
    { id: 'bcom-acc', name: 'BCom Accounting', modules: ['FAC1502', 'FAC1503', 'TAX1501'] },
