@@ -335,7 +335,7 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 <div>
 <div class="uploader" id="dropzone">
 <b>Drop files here or click to browse</b>
-<p class="module">Prototype accepts PDF, DOCX, PPTX, JPG and MP4 up to 250 MB</p>
+<p class="module">Supabase upload • maximum 50 MB per file</p>
 <input id="fileInput" type="file" multiple hidden accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.mp4,.mov">
 </div>
 <div class="upload-list" id="uploadList"></div>
@@ -360,7 +360,7 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 <!-- MODERATION -->
 <section id="moderation" class="view">
 <div class="section-title">
-<div><h2>Moderation queue</h2><p>Prototype reviewer view for quality, ownership, safety and academic integrity.</p></div>
+<div><h2>Moderation queue</h2><p>Prototype reviewer view; approval controls are not yet backed by moderator permissions.</p></div>
 </div>
 <div class="grid">
 <div class="card">
@@ -605,53 +605,58 @@ function setDegree(id) {
 }
 function drawBuddies() {
    const list = buddies.filter(b => b[4] === degreeId);
-   document.getElementById('buddyGrid').innerHTML = list.length ? list.map((b, i) => `<div class="card"><div class="row"><div class="avatar" style="background:${['#235ba8','#1f9d8b','#f3a42d','#279b5f'][i%4]}">${b[0][0]}</div><div><h3>${b[0]}</h3><div class="module">${b[1]} • ${b[2]}</div></div></div><p>Same module, compatible study schedule and verified profile.</p><div class="row space"><span class="tag green">${b[3]} match</span><button class="btn primary small" onclick="notify('Buddy request sent to ${b[0]}')">Connect</button></div></div>`).join('') : emptyMsg('study buddies')
+   document.getElementById('buddyGrid').innerHTML = list.length ? list.map((b, i) => `<div class="card"><div class="row"><div class="avatar" style="background:${['#235ba8','#1f9d8b','#f3a42d','#279b5f'][i%4]}">${b[0][0]}</div><div><h3>${b[0]}</h3><div class="module">${b[1]} • ${b[2]}</div></div></div><p>Sample prototype match based on the selected degree. Profile matching is not connected yet.</p><div class="row space"><span class="tag green">${b[3]} match</span><button class="btn primary small" onclick="notify('Buddy request sent to ${b[0]}')">Connect</button></div></div>`).join('') : emptyMsg('study buddies')
 }
 let currentFilter = 'all', storedItems = [];
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function drawResources(filter = currentFilter) {
    currentFilter = filter;
    const match = (kind, status) => filter === 'all' || kind === filter || status === filter;
-   const uploaded = storedItems.filter(r => (r.degree || 'bcom-acc') === degreeId && match(r.kind, 'peer')).map(r => `<div class="card resource"><span class="tag amber">YOUR UPLOAD</span><h3>${esc(r.title)}</h3><p>${esc(r.module)} • ${esc(r.ctype)} • ${(r.size/1024/1024).toFixed(1)} MB</p>${r.desc?`<p class="module">${esc(r.desc)}</p>`:''}<button class="btn secondary small" onclick="openStored(${r.id})">${r.kind==='video'?'Watch':'Open'}</button> <button class="btn secondary small" onclick="deleteStored(${r.id})">Delete</button></div>`);
+   const uploaded = storedItems.filter(r => (r.degree || 'bcom-acc') === degreeId && match(r.kind, 'peer')).map(r => `<div class="card resource"><span class="tag amber">YOUR SUBMISSION</span><h3>${esc(r.title)}</h3><p>${esc(r.ctype)} • ${(r.size/1024/1024).toFixed(1)} MB • ${esc(r.status || 'pending')}</p>${r.desc?`<p class="module">${esc(r.desc)}</p>`:''}<button class="btn secondary small" onclick="openStored('${esc(r.id)}')">${r.kind==='video'?'Watch':'Open'}</button> <button class="btn secondary small" onclick="deleteStored('${esc(r.id)}')">Delete</button></div>`);
    const builtIn = resources.filter(r => r[4] === degreeId && match(r[1], r[2])).map(r => `<div class="card resource"><span class="tag ${r[2]==='approved'?'green':'amber'}">${r[2].toUpperCase()}</span><h3>${r[0]}</h3><p>${r[3]}</p><button class="btn secondary small" onclick="${r[1]==='video'?"openVideo()":"notify('Resource opened')"}">${r[1]==='video'?'Watch':'Open'}</button></div>`);
    const all = uploaded.concat(builtIn);
    document.getElementById('resourceGrid').innerHTML = all.length ? all.join('') : emptyMsg('resources')
 }
-/* ---- Browser storage (IndexedDB) ---- */
-const dbReady = new Promise((res, rej) => {
-   const r = indexedDB.open('meet-a-buddy', 1);
-   r.onupgradeneeded = () => r.result.createObjectStore('uploads', { keyPath: 'id', autoIncrement: true });
-   r.onsuccess = () => res(r.result);
-   r.onerror = () => rej(r.error);
-});
-async function store(mode) { return (await dbReady).transaction('uploads', mode).objectStore('uploads') }
-const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error) });
+/* ---- Supabase resource storage ---- */
 async function loadStored() {
-   storedItems = await req((await store('readonly')).getAll());
-   storedItems.reverse();
-   drawResources()
+   if (!currentUser) { storedItems = []; drawResources(); return; }
+   const { data, error } = await mabSupabase
+      .from('resources')
+      .select('id,title,description,file_name,file_path,file_type,file_size,status,module_id,uploaded_by')
+      .eq('uploaded_by', currentUser.id)
+      .order('id', { ascending: false });
+   if (error) throw error;
+   storedItems = (data || []).map(r => ({
+      id: r.id,
+      title: r.title,
+      desc: r.description || '',
+      name: r.file_name,
+      path: r.file_path,
+      size: Number(r.file_size || 0),
+      kind: (r.file_type || '').startsWith('video/') ? 'video' : (r.file_type || '').startsWith('image/') ? 'image' : 'document',
+      ctype: r.file_type || 'file',
+      module: r.module_id || 'Module',
+      status: r.status || 'pending',
+      degree: degreeId
+   }));
+   drawResources();
 }
 async function openStored(id) {
-   const item = await req((await store('readonly')).get(id));
-   if (!item) return;
-   const url = URL.createObjectURL(item.file);
-   if (item.kind === 'video') {
-       const m = document.getElementById('videoModal');
-       m.querySelector('h2').textContent = item.title;
-       m.querySelector('.video-stage').innerHTML = `<video src="${url}" controls autoplay style="width:100%;max-height:60vh;border-radius:10px"></video>`;
-       openVideo()
-   } else {
-       const a = document.createElement('a');
-       a.href = url; a.target = '_blank'; a.rel = 'noopener';
-       if (!/^(image\/|application\/pdf)/.test(item.file.type)) a.download = item.name;
-       a.click();
-   }
-   setTimeout(() => URL.revokeObjectURL(url), 60000)
+   const item = storedItems.find(r => String(r.id) === String(id));
+   if (!item) return notify('Resource not found. Refresh the library and try again.');
+   const { data, error } = await mabSupabase.storage.from('study-resources').createSignedUrl(item.path, 60);
+   if (error) return notify('Could not open this resource: ' + error.message);
+   window.open(data.signedUrl, '_blank', 'noopener');
 }
 async function deleteStored(id) {
-   await req((await store('readwrite')).delete(id));
-   notify('Upload deleted');
-   loadStored()
+   const item = storedItems.find(r => String(r.id) === String(id));
+   if (!item) return;
+   const { error: rowError } = await mabSupabase.from('resources').delete().eq('id', id).eq('uploaded_by', currentUser.id);
+   if (rowError) return notify('Could not delete resource: ' + rowError.message);
+   const { error: fileError } = await mabSupabase.storage.from('study-resources').remove([item.path]);
+   if (fileError) console.warn('Resource record deleted, but file cleanup failed:', fileError.message);
+   notify(fileError ? 'Resource record deleted; storage cleanup needs attention.' : 'Resource deleted');
+   await loadStored();
 }
 function filterCards(f) {
    drawResources(f)
@@ -695,12 +700,12 @@ dz.onclick = () => fi.click();
 dz.addEventListener('drop', e => showFiles(e.dataTransfer.files));
 fi.addEventListener('change', () => showFiles(fi.files));
 let pendingFiles = [];
-const MAX_BYTES = 250 * 1024 * 1024;
+const MAX_BYTES = 50 * 1024 * 1024;
 function showFiles(files) {
    const list = document.getElementById('uploadList');
    let added = 0;
    [...files].forEach(f => {
-       if (f.size > MAX_BYTES) { notify(f.name + ' is over 250 MB'); return }
+       if (f.size > MAX_BYTES) { notify(f.name + ' is over 50 MB'); return }
        pendingFiles.push(f); added++;
        const el = document.createElement('div');
        el.className = 'upload-item';
@@ -713,32 +718,62 @@ function showFiles(files) {
    if (added) notify(added + ' file(s) added')
 }
 async function submitContent() {
-   if (!pendingFiles.length) { notify('Add at least one file first'); return }
+   if (!currentUser) return notify('Please log in before uploading.');
+   if (!pendingFiles.length) return notify('Add at least one file first');
    const checks = ['rights', 'integrity', 'consent'].every(id => document.getElementById(id).checked);
-   if (!checks) { notify('Complete all rights and integrity confirmations'); return }
+   if (!checks) return notify('Complete all rights and integrity confirmations');
    const sec = document.getElementById('upload'), sel = sec.querySelectorAll('select');
    const title = document.getElementById('contentTitle').value.trim();
    const desc = sec.querySelector('textarea').value.trim();
-   try {
-       const os = await store('readwrite');
-       for (const f of pendingFiles) {
-           const kind = f.type.startsWith('video/') ? 'video' : f.type.startsWith('image/') ? 'image' : 'document';
-           await req(os.add({ file: f, name: f.name, size: f.size, kind, desc,
-               title: pendingFiles.length > 1 ? (title ? title + ' – ' : '') + f.name : (title || f.name),
-               module: sel[0].value, ctype: sel[1].value, degree: degreeId, added: Date.now() }));
-       }
-   } catch (e) {
-       notify(e && e.name === 'QuotaExceededError' ? 'Browser storage is full' : 'Could not save upload');
-       return
+   const moduleCode = sel[0].value;
+   const contentType = sel[1].value;
+   const { data: moduleRow, error: moduleError } = await mabSupabase
+      .from('modules').select('id').eq('module_code', moduleCode).maybeSingle();
+   if (moduleError || !moduleRow) {
+      notify('This module is not in the Supabase modules table yet. Add ' + moduleCode + ' to modules first.');
+      return;
    }
-   notify(pendingFiles.length + ' file(s) saved to this browser');
+   const completed = [];
+   try {
+      for (const f of pendingFiles) {
+         if (f.size > MAX_BYTES) throw new Error(f.name + ' exceeds the 50 MB upload limit.');
+         const safeName = f.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+         const path = currentUser.id + '/' + crypto.randomUUID() + '-' + safeName;
+         const { error: uploadError } = await mabSupabase.storage.from('study-resources').upload(path, f, {
+            cacheControl: '3600', upsert: false, contentType: f.type || 'application/octet-stream'
+         });
+         if (uploadError) throw uploadError;
+         const resourceTitle = pendingFiles.length > 1 ? (title ? title + ' – ' : '') + f.name : (title || f.name);
+         const { data: inserted, error: insertError } = await mabSupabase.from('resources').insert({
+            title: resourceTitle,
+            description: desc,
+            file_name: f.name,
+            file_path: path,
+            file_type: f.type || 'application/octet-stream',
+            file_size: f.size,
+            uploaded_by: currentUser.id,
+            module_id: moduleRow.id
+         }).select('id').single();
+         if (insertError) {
+            await mabSupabase.storage.from('study-resources').remove([path]);
+            throw insertError;
+         }
+         completed.push(inserted);
+      }
+   } catch (e) {
+      console.error('Supabase resource upload failed:', e);
+      notify('Upload failed: ' + (e.message || 'Check Storage limits and RLS policies.'));
+      await loadStored().catch(console.error);
+      return;
+   }
+   notify(completed.length + ' resource(s) uploaded and submitted for moderation.');
    pendingFiles = [];
    document.getElementById('uploadList').innerHTML = '';
    document.getElementById('contentTitle').value = '';
    sec.querySelector('textarea').value = '';
    ['rights', 'integrity', 'consent'].forEach(id => document.getElementById(id).checked = false);
    await loadStored();
-   showView('resources')
+   showView('resources');
 }
 function approve(btn) {
    btn.closest('.card').querySelector('.tag').className = 'tag green';
@@ -762,42 +797,84 @@ function sendLiveChat() {
    box.appendChild(msg);
    input.value = '';
    box.scrollTop = box.scrollHeight;
-   notify('Message sent to study group')
+   notify('Prototype only: chat is not connected to Supabase yet.')
 }
 function startLiveVideo() {
    const stage = document.getElementById('liveVideoStage');
    stage.innerHTML = '<div><div style="font-size:48px;margin-bottom:12px">🎥</div><h3 style="margin:0 0 8px">Live room started</h3><p style="color:#d5e0ef">FAC1502 Week 4 Revision</p><div style="margin-top:16px"><span class="tag green">' + esc(currentUser.first) + ' connected</span> <span class="tag">Waiting for group members…</span></div></div>';
-   notify('Live video room started')
+   notify('Prototype preview only: live video conferencing is not connected yet.')
 }
 document.querySelectorAll('.degree-select').forEach(s => {
    s.innerHTML = DEGREES.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
    s.addEventListener('change', () => { setDegree(s.value); notify('Showing ' + degree().name) });
 });
-/* ---- Accounts (browser storage prototype; replace with Supabase Auth for production) ---- */
-const USERS_KEY = 'mab-users', SESSION_KEY = 'mab-session';
+/* ---- Supabase Auth ---- */
 let currentUser = null;
-const getUsers = () => JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
-const toHex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
-async function hashPassword(password, salt) {
-   return toHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + password)));
-}
+let currentAuthUser = null;
 function showAuth(which) {
    document.getElementById('loginPane').hidden = which !== 'login';
    document.getElementById('signupPane').hidden = which !== 'signup';
    document.getElementById('loginError').textContent = document.getElementById('signupError').textContent = '';
    document.getElementById(which === 'login' ? 'loginEmail' : 'suFirst').focus();
 }
-function startSession(user) {
-   currentUser = user;
-   localStorage.setItem(SESSION_KEY, user.email);
+function degreeName(id) { return DEGREES.find(d => d.id === id)?.name || 'Degree not selected'; }
+async function getOrCreateProfile(authUser) {
+   const meta = authUser.user_metadata || {};
+   let { data: profile, error } = await mabSupabase.from('profiles')
+      .select('id,first_name,last_name,degree,region,bio,avatar_url,study_style,meeting_mode,is_visible')
+      .eq('id', authUser.id).maybeSingle();
+   if (error) throw error;
+   if (!profile) {
+      const initial = {
+         id: authUser.id,
+         first_name: meta.first_name || '',
+         last_name: meta.last_name || '',
+         degree: meta.degree || DEGREES[0].id,
+         region: meta.region || null,
+         bio: meta.bio || null,
+         study_style: meta.study_style || 'Group discussion',
+         meeting_mode: meta.meeting_mode || 'Online',
+         is_visible: meta.is_visible !== false
+      };
+      const result = await mabSupabase.from('profiles').upsert(initial, { onConflict: 'id' })
+         .select('id,first_name,last_name,degree,region,bio,avatar_url,study_style,meeting_mode,is_visible').single();
+      if (result.error) throw result.error;
+      profile = result.data;
+   }
+   return profile;
+}
+async function startSession(authUser) {
+   currentAuthUser = authUser;
+   const profile = await getOrCreateProfile(authUser);
+   const meta = authUser.user_metadata || {};
+   currentUser = {
+      id: authUser.id,
+      first: profile.first_name || meta.first_name || '',
+      last: profile.last_name || meta.last_name || '',
+      email: authUser.email || '',
+      studentNo: meta.student_number || '',
+      degree: DEGREES.some(d => d.id === profile.degree) ? profile.degree : DEGREES[0].id,
+      region: profile.region || '',
+      style: profile.study_style || 'Group discussion',
+      mode: profile.meeting_mode || 'Online',
+      bio: profile.bio || '',
+      visible: profile.is_visible !== false,
+      availability: Array.isArray(meta.availability) ? meta.availability : [],
+      photo: localStorage.getItem('mab-photo-' + authUser.id) || null
+   };
    document.body.classList.remove('signed-out');
    renderUser();
-   setDegree(user.degree);
+   setDegree(currentUser.degree);
    showView('dashboard');
+   await loadStored();
 }
-function logout() {
-   localStorage.removeItem(SESSION_KEY);
+async function logout() {
+   const { error } = await mabSupabase.auth.signOut();
+   if (error) return notify('Could not log out: ' + error.message);
    currentUser = null;
+   currentAuthUser = null;
+   storedItems = [];
+   drawResources();
    document.getElementById('loginForm').reset();
    document.body.classList.add('signed-out');
    showAuth('login');
@@ -808,59 +885,83 @@ document.getElementById('signupForm').addEventListener('submit', async e => {
    e.preventDefault();
    const v = id => document.getElementById(id).value.trim();
    const err = document.getElementById('signupError');
-   const email = v('suEmail').toLowerCase(), pw = document.getElementById('suPassword').value;
+   const email = v('suEmail').toLowerCase(), password = document.getElementById('suPassword').value;
    if (!v('suFirst') || !v('suLast') || !email || !v('suStudent')) return err.textContent = 'Please fill in all fields.';
    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err.textContent = 'Enter a valid email address.';
    if (!/^\d{6,10}$/.test(v('suStudent'))) return err.textContent = 'Student number must be 6–10 digits.';
-   if (pw.length < 8) return err.textContent = 'Password must be at least 8 characters.';
-   if (pw !== document.getElementById('suConfirm').value) return err.textContent = 'Passwords do not match.';
+   if (password.length < 8) return err.textContent = 'Password must be at least 8 characters.';
+   if (password !== document.getElementById('suConfirm').value) return err.textContent = 'Passwords do not match.';
    if (!document.getElementById('suTerms').checked) return err.textContent = 'Please accept the community rules.';
-   const users = getUsers();
-   if (users.some(u => u.email === email)) return err.textContent = 'An account with this email already exists.';
-   const salt = toHex(crypto.getRandomValues(new Uint8Array(16)));
-   const user = { first: v('suFirst'), last: v('suLast'), email, studentNo: v('suStudent'), degree: v('suDegree'), salt, hash: await hashPassword(pw, salt), created: Date.now() };
-   users.push(user);
-   localStorage.setItem(USERS_KEY, JSON.stringify(users));
+   err.textContent = 'Creating your account…';
+   const metadata = { first_name: v('suFirst'), last_name: v('suLast'), student_number: v('suStudent'), degree: v('suDegree'), availability: [] };
+   const { data, error } = await mabSupabase.auth.signUp({
+      email, password,
+      options: { data: metadata, emailRedirectTo: window.location.origin }
+   });
+   if (error) { err.textContent = error.message; return; }
    e.target.reset();
-   startSession(user);
-   notify('Welcome to Meet-A-Buddy, ' + user.first + '!');
+   if (data.session && data.user) {
+      try { await startSession(data.user); notify('Welcome to Meet-A-Buddy, ' + metadata.first_name + '!'); }
+      catch (profileError) { console.error(profileError); err.textContent = 'Account created, but profile setup failed: ' + profileError.message; }
+   } else {
+      err.textContent = 'Account created. Check your email for the confirmation link, then return here and log in.';
+   }
 });
 document.getElementById('loginForm').addEventListener('submit', async e => {
    e.preventDefault();
    const email = document.getElementById('loginEmail').value.trim().toLowerCase();
-   const pw = document.getElementById('loginPassword').value;
-   const user = getUsers().find(u => u.email === email);
-   if (!user || await hashPassword(pw, user.salt) !== user.hash) {
-       document.getElementById('loginError').textContent = 'Incorrect email or password.';
-       return;
-   }
-   startSession(user);
-   notify('Welcome back, ' + user.first);
+   const password = document.getElementById('loginPassword').value;
+   const err = document.getElementById('loginError');
+   err.textContent = 'Signing in…';
+   const { data, error } = await mabSupabase.auth.signInWithPassword({ email, password });
+   if (error) { err.textContent = error.message; return; }
+   try { await startSession(data.user); notify('Welcome back, ' + currentUser.first); }
+   catch (profileError) { console.error(profileError); err.textContent = 'Signed in, but profile loading failed: ' + profileError.message; }
 });
-/* Degree changes made from the top bar are saved to the signed-in user's profile. */
-document.querySelectorAll('.degree-select').forEach(sel => sel.addEventListener('change', () => {
+/* Degree changes are saved to the signed-in student's Supabase profile. */
+document.querySelectorAll('.degree-select').forEach(sel => sel.addEventListener('change', async () => {
    if (!currentUser) return;
-   const users = getUsers(), u = users.find(x => x.email === currentUser.email);
-   if (u) { u.degree = sel.value; currentUser.degree = sel.value; localStorage.setItem(USERS_KEY, JSON.stringify(users)); }
+   currentUser.degree = sel.value;
+   const { error } = await mabSupabase.from('profiles').upsert({ id: currentUser.id, degree: sel.value }, { onConflict: 'id' });
+   if (error) notify('Degree could not be saved: ' + error.message);
 }));
 /* ---- Profile ---- */
-function saveUser(changes) {
-   const users = getUsers(), u = users.find(x => x.email === currentUser.email);
-   Object.assign(u, changes);
-   localStorage.setItem(USERS_KEY, JSON.stringify(users));
-   currentUser = u;
+async function saveUser(changes) {
+   if (!currentUser || !currentAuthUser) return;
+   const next = { ...currentUser, ...changes };
+   const profileUpdate = {
+      id: currentUser.id,
+      first_name: next.first,
+      last_name: next.last,
+      degree: next.degree,
+      region: next.region || null,
+      bio: next.bio || null,
+      study_style: next.style || 'Group discussion',
+      meeting_mode: next.mode || 'Online',
+      is_visible: next.visible !== false
+   };
+   const { error } = await mabSupabase.from('profiles').upsert(profileUpdate, { onConflict: 'id' });
+   if (error) throw error;
+   const { error: metaError } = await mabSupabase.auth.updateUser({ data: {
+      first_name: next.first, last_name: next.last, student_number: next.studentNo,
+      degree: next.degree, availability: next.availability || []
+   }});
+   if (metaError) throw metaError;
+   currentUser = next;
    renderUser();
 }
-const avatarHtml = u => u.photo ? `<img src="${u.photo}" alt="">` : esc(u.first[0].toUpperCase());
+const avatarHtml = u => u.photo ? `<img src="${u.photo}" alt="">` : esc((u.first || 'S')[0].toUpperCase());
 function renderUser() {
    const u = currentUser;
+   if (!u) return;
    document.getElementById('userName').textContent = u.first + ' ' + u.last;
    document.getElementById('topAvatar').innerHTML = avatarHtml(u);
    document.getElementById('profileAvatar').innerHTML = avatarHtml(u);
    document.getElementById('profileName').textContent = u.first + ' ' + u.last;
-   document.getElementById('profileMeta').textContent = DEGREES.find(d => d.id === u.degree).name + (u.region ? ' • ' + u.region : '');
+   document.getElementById('profileMeta').textContent = degreeName(u.degree) + (u.region ? ' • ' + u.region : '');
 }
 function fillProfileForm() {
+   if (!currentUser) return;
    const u = currentUser, set = (id, v) => document.getElementById(id).value = v ?? '';
    set('pfFirst', u.first); set('pfLast', u.last); set('pfEmail', u.email); set('pfStudent', u.studentNo);
    set('pfDegree', u.degree); set('pfRegion', u.region); set('pfStyle', u.style || 'Group discussion');
@@ -873,28 +974,33 @@ function fillProfileForm() {
 }
 document.getElementById('pfDegree').innerHTML = DEGREES.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
 document.querySelectorAll('[data-view="profile"]').forEach(b => b.addEventListener('click', () => currentUser && fillProfileForm()));
-document.getElementById('profileForm').addEventListener('submit', e => {
+document.getElementById('profileForm').addEventListener('submit', async e => {
    e.preventDefault();
    const v = id => document.getElementById(id).value.trim(), err = document.getElementById('profileError');
-   if (!v('pfFirst') || !v('pfLast')) return err.textContent = 'First and last name are required.';
+   if (!v('pfFirst') || !v('pfLast')) return err.textContent = 'First and last names are required.';
    if (v('pfStudent') && !/^\d{6,10}$/.test(v('pfStudent'))) return err.textContent = 'Student number must be 6–10 digits.';
-   err.textContent = '';
-   saveUser({ first: v('pfFirst'), last: v('pfLast'), studentNo: v('pfStudent'), degree: v('pfDegree'), region: v('pfRegion'),
-       style: v('pfStyle'), mode: v('pfMode'), bio: v('pfBio'), visible: document.getElementById('pfVisible').checked,
-       availability: [...document.querySelectorAll('#pfAvail input:checked')].map(c => c.value) });
-   setDegree(currentUser.degree);
-   notify('Profile saved');
+   err.textContent = 'Saving profile…';
+   try {
+      await saveUser({ first: v('pfFirst'), last: v('pfLast'), studentNo: v('pfStudent'), degree: v('pfDegree'), region: v('pfRegion'),
+         style: v('pfStyle'), mode: v('pfMode'), bio: v('pfBio'), visible: document.getElementById('pfVisible').checked,
+         availability: [...document.querySelectorAll('#pfAvail input:checked')].map(c => c.value) });
+      setDegree(currentUser.degree);
+      err.textContent = '';
+      notify('Profile saved to Supabase');
+   } catch (error) { console.error(error); err.textContent = 'Profile could not be saved: ' + error.message; }
 });
 document.getElementById('passwordForm').addEventListener('submit', async e => {
    e.preventDefault();
    const val = id => document.getElementById(id).value, err = document.getElementById('passwordError');
-   if (await hashPassword(val('pwCurrent'), currentUser.salt) !== currentUser.hash) return err.textContent = 'Current password is incorrect.';
    if (val('pwNew').length < 8) return err.textContent = 'New password must be at least 8 characters.';
    if (val('pwNew') !== val('pwConfirm')) return err.textContent = 'New passwords do not match.';
-   const salt = toHex(crypto.getRandomValues(new Uint8Array(16)));
-   saveUser({ salt, hash: await hashPassword(val('pwNew'), salt) });
+   err.textContent = 'Verifying current password…';
+   const { error: verifyError } = await mabSupabase.auth.signInWithPassword({ email: currentUser.email, password: val('pwCurrent') });
+   if (verifyError) return err.textContent = 'Current password is incorrect.';
+   const { error } = await mabSupabase.auth.updateUser({ password: val('pwNew') });
+   if (error) return err.textContent = error.message;
    e.target.reset(); err.textContent = '';
-   notify('Password updated');
+   notify('Password updated through Supabase Auth');
 });
 /* Profile photo: crop to a square and shrink to 256px so it fits in browser storage. */
 document.getElementById('photoInput').addEventListener('change', e => {
@@ -908,21 +1014,36 @@ document.getElementById('photoInput').addEventListener('change', e => {
        c.width = c.height = size;
        c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
        URL.revokeObjectURL(url);
-       try { saveUser({ photo: c.toDataURL('image/jpeg', 0.85) }); notify('Profile photo updated'); }
+       try { const photo = c.toDataURL('image/jpeg', 0.85); localStorage.setItem('mab-photo-' + currentUser.id, photo); currentUser.photo = photo; renderUser(); notify('Profile photo updated in this browser'); }
        catch { notify('Could not save photo – browser storage is full'); }
    };
    img.onerror = () => { URL.revokeObjectURL(url); notify('Could not read that image'); };
    img.src = url;
 });
 function removePhoto() {
-   if (!currentUser.photo) return;
-   saveUser({ photo: null });
-   notify('Profile photo removed');
+   if (!currentUser || !currentUser.photo) return;
+   localStorage.removeItem('mab-photo-' + currentUser.id);
+   currentUser.photo = null;
+   renderUser();
+   notify('Profile photo removed from this browser');
 }
 setDegree(degreeId);
-const sessionUser = getUsers().find(u => u.email === localStorage.getItem(SESSION_KEY));
-if (sessionUser) startSession(sessionUser); else { document.body.classList.add('signed-out'); showAuth('login'); }
-loadStored().catch(() => notify('Browser storage unavailable'));
+document.body.classList.add('signed-out');
+showAuth('login');
+(async function initializeMeetABuddy() {
+   const { data, error } = await mabSupabase.auth.getSession();
+   if (error) console.error('Could not restore Supabase session:', error);
+   if (data?.session?.user) {
+      try { await startSession(data.session.user); }
+      catch (profileError) { console.error('Profile initialization failed:', profileError); notify('Signed in, but profile could not load. Check profiles RLS policies.'); }
+   }
+   mabSupabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+         currentUser = null; currentAuthUser = null; storedItems = [];
+         document.body.classList.add('signed-out'); showAuth('login'); drawResources();
+      }
+   });
+})();
 </script>
 </body>
 </html>
