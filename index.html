@@ -146,7 +146,7 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 <button data-view="livechat">Live chat</button>
 <button data-view="livevideo">Live video</button>
 </nav>
-<div class="profile"><button class="me" data-view="profile" title="My profile"><div class="avatar sm" id="topAvatar">M</div><span id="userName">Musa</span></button><select class="degree-select" aria-label="Filter by degree"></select><button class="logout" onclick="logout()">Log out</button></div>
+<div class="profile"><button class="me" data-view="profile" title="My profile"><div class="avatar sm" id="topAvatar">S</div><span id="userName">My account</span></button><select class="degree-select" aria-label="Filter by degree"></select><button class="logout" onclick="logout()">Log out</button></div>
 </header>
 <div class="shell">
 <aside class="sidebar">
@@ -171,134 +171,42 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 <div class="degree-bar"><select class="degree-select" aria-label="Filter by degree"></select></div>
 <!-- DASHBOARD -->
 <section id="dashboard" class="view active">
-<div class="hero">
-<div>
-<div class="eyebrow">PERSONALISED STUDY HOME</div>
-<h1>Study better, together.</h1>
-<p>Match with verified students in your module, join focused groups, schedule sessions and use approved learning resources.</p>
-<div class="actions">
-<button class="btn primary" data-view="buddies">Find a buddy</button>
-<button class="btn secondary" data-view="groups">Join a group</button>
-</div>
-</div>
-<div class="hero-card">
-<div class="row space">
-<div><b>Next session</b><div class="module">FAC1502 Week 4 Revision</div></div>
-<span class="tag amber">Tue 18:00</span>
-</div>
-<hr style="border:0;border-top:1px solid #e4e9ef;margin:18px 0">
-<div class="module">Preparation progress</div>
-<div class="progress" style="margin:8px 0"><span style="width:65%"></span></div>
-<small>2 of 3 resources completed</small>
-</div>
-</div>
-<div class="stat-grid">
-<div class="stat"><label>Suggested buddies</label><strong>12</strong></div>
-<div class="stat"><label>Active groups</label><strong>3</strong></div>
-<div class="stat"><label>Approved resources</label><strong>24</strong></div>
-</div>
-<div class="section-title"><div><h2>Next best actions</h2><p>One clear step at a time</p></div></div>
-<div class="grid">
-<div class="card">
-<span class="tag">MATCH</span>
-<h3>Complete your profile</h3>
-<p>Add study availability and preferred collaboration style to improve matching.</p>
-<button class="btn secondary small" data-view="profile">Update profile</button>
-</div>
-<div class="card">
-<span class="tag green">GROUP</span>
-<h3>Join Week 4 revision</h3>
-<p>8 students are preparing for the same FAC1502 topic.</p>
-<button class="btn primary small" data-view="groups">View group</button>
-</div>
-<div class="card">
-<span class="tag amber">CONTENT</span>
-<h3>Watch tutor video</h3>
-<p>Complete the approved concept video before Tuesday's session.</p>
-<button class="btn warn small" onclick="openVideo()">Watch video</button>
-</div>
-</div>
+  <div class="hero">
+    <div>
+      <div class="eyebrow">YOUR STUDY SPACE</div>
+      <h1>Study better, together.</h1>
+      <p>Meet students taking the same modules, create study groups and share learning resources.</p>
+      <div class="actions">
+        <button class="btn primary" data-view="buddies">Find a buddy</button>
+        <button class="btn secondary" data-view="resources">Browse resources</button>
+      </div>
+    </div>
+    <div class="hero-card">
+      <h3>Welcome to Meet-A-Buddy</h3>
+      <p class="module">Your study activity, groups and upcoming sessions will appear here as you start using the platform.</p>
+    </div>
+  </div>
+  <div class="section-title"><div><h2>Get started</h2><p>Complete these steps to set up your study space.</p></div></div>
+  <div class="grid">
+    <div class="card"><span class="tag">PROFILE</span><h3>Complete your profile</h3><p>Add your degree, region and study preferences.</p><button class="btn secondary small" data-view="profile">Open profile</button></div>
+    <div class="card"><span class="tag">RESOURCES</span><h3>Share a learning resource</h3><p>Upload material relevant to a module. Submissions are reviewed before sharing.</p><button class="btn secondary small" data-view="upload">Upload resource</button></div>
+    <div class="card"><span class="tag">COMMUNITY</span><h3>Find study partners</h3><p>Buddy matching and study groups will populate when those features are connected to live student data.</p><button class="btn secondary small" data-view="buddies">Explore buddies</button></div>
+  </div>
 </section>
 <!-- BUDDIES -->
 <section id="buddies" class="view">
-<div class="section-title">
-<div><h2>Find a study buddy</h2><p>Matches use module, region, availability and study preferences.</p></div>
-<button class="btn secondary" onclick="notify('Filters applied')">Filter matches</button>
-</div>
-<div class="grid" id="buddyGrid"></div>
+  <div class="section-title"><div><h2>Find a study buddy</h2><p>Student matches will appear here once matching is connected to verified profile and module data.</p></div></div>
+  <div class="panel"><div class="empty">No study-buddy matches to show yet.</div></div>
 </section>
 <!-- GROUPS -->
 <section id="groups" class="view">
-<div class="section-title">
-<div><h2>Study groups</h2><p>Structured spaces with goals, rules, sessions and resources.</p></div>
-<button class="btn primary" onclick="notify('New group form opened')">Create group</button>
-</div>
-<div class="panel">
-<div class="row space">
-<div>
-<span class="tag green">ACTIVE GROUP</span>
-<h2 style="color:var(--navy);margin:8px 0">FAC1502 Week 4 Revision</h2>
-<p class="module">8 members • Online • Tuesdays at 18:00</p>
-</div>
-<button class="btn primary" data-view="sessions">Join next session</button>
-</div>
-<div class="flow">
-<div class="flow-step"><b>1. Prepare</b><small>Watch approved video</small></div>
-<div class="arrow">›</div>
-<div class="flow-step"><b>2. Discuss</b><small>Work through Q4</small></div>
-<div class="arrow">›</div>
-<div class="flow-step"><b>3. Contribute</b><small>Upload own summary</small></div>
-<div class="arrow">›</div>
-<div class="flow-step"><b>4. Reflect</b><small>Rate the session</small></div>
-</div>
-<div class="grid">
-<div class="card">
-<h3>This week's tasks</h3>
-<div class="checklist">
-<label><input type="checkbox"> Watch concept video</label>
-<label><input type="checkbox"> Attempt practice question 4</label>
-<label><input type="checkbox"> Upload one-page summary</label>
-</div>
-</div>
-<div class="card">
-<h3>Group controls</h3>
-<p>✓ Academic integrity accepted</p>
-<p>✓ Moderator: Thandi M.</p>
-<button class="btn secondary small" onclick="notify('Content report form opened')">Report content</button>
-</div>
-<div class="card">
-<h3>Shared files</h3>
-<p>Week 4 summary.pdf</p>
-<p>Practice questions.docx</p>
-<button class="btn primary small" data-view="resources">Open library</button>
-</div>
-</div>
-</div>
+  <div class="section-title"><div><h2>Study groups</h2><p>Real study groups created by students will appear here.</p></div></div>
+  <div class="panel"><div class="empty">There are no study groups to display yet. Group creation and membership will be connected to Supabase in a later build step.</div></div>
 </section>
 <!-- SESSIONS -->
 <section id="sessions" class="view">
-<div class="section-title">
-<div><h2>Sessions</h2><p>Plan, join and record evidence of structured study activity.</p></div>
-<button class="btn primary" onclick="notify('Session scheduled for Tuesday 18:00')">Schedule session</button>
-</div>
-<div class="grid">
-<div class="card">
-<span class="tag amber">UPCOMING</span>
-<h3>Week 4 revision</h3>
-<p>Tuesday, 18:00–19:00 • Microsoft Teams</p>
-<button class="btn primary small" onclick="notify('Opening session room')">Join session</button>
-</div>
-<div class="card">
-<span class="tag green">COMPLETED</span>
-<h3>Week 3 concepts</h3>
-<p>6 attendees • 52 minutes • Feedback 4.4/5</p>
-<button class="btn secondary small" onclick="notify('Session evidence opened')">View evidence</button>
-</div>
-<div class="card">
-<h3>Session checklist</h3>
-<p>Goal • Agenda • Moderator • Attendance • Feedback</p>
-</div>
-</div>
+  <div class="section-title"><div><h2>Sessions</h2><p>Scheduled study sessions will appear here when session scheduling is implemented.</p></div></div>
+  <div class="panel"><div class="empty">No study sessions have been scheduled yet.</div></div>
 </section>
 <!-- RESOURCES -->
 <section id="resources" class="view">
@@ -309,7 +217,7 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 <div class="actions" style="margin-top:0;margin-bottom:18px">
 <button class="btn secondary small" onclick="filterCards('all')">All</button>
 <button class="btn secondary small" onclick="filterCards('approved')">Approved</button>
-<button class="btn secondary small" onclick="filterCards('peer')">Peer content</button>
+<button class="btn secondary small" onclick="filterCards('pending')">My pending</button>
 <button class="btn secondary small" onclick="filterCards('video')">Videos</button>
 </div>
 <div class="grid" id="resourceGrid"></div>
@@ -341,9 +249,9 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 <div class="upload-list" id="uploadList"></div>
 </div>
 <div>
-<div class="field"><label>Content title</label><input id="contentTitle" placeholder="e.g. FAC1502 Week 4 concept video"></div>
+<div class="field"><label>Content title</label><input id="contentTitle" placeholder="Enter a title for your resource"></div>
 <div class="form-grid" style="margin-top:14px">
-<div class="field"><label>Module</label><select><option>FAC1502</option><option>BUS1501</option></select></div>
+<div class="field"><label>Module</label><select id="uploadModule"><option value="">Loading modules…</option></select></div>
 <div class="field"><label>Content type</label><select><option>Video</option><option>Study summary</option><option>Practice questions</option><option>Presentation</option></select></div>
 </div>
 <div class="field" style="margin-top:14px"><label>Description</label><textarea placeholder="What will students learn from this resource?"></textarea></div>
@@ -372,19 +280,8 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 </section>
 <!-- FEEDBACK -->
 <section id="feedback" class="view">
-<div class="section-title">
-<div><h2>Feedback and reporting</h2><p>Measure whether the platform improves connection, participation and learning support.</p></div>
-</div>
-<div class="stat-grid">
-<div class="stat"><label>Profile activation</label><strong>68%</strong></div>
-<div class="stat"><label>Group participation</label><strong>74%</strong></div>
-<div class="stat"><label>Session rating</label><strong>4.4/5</strong></div>
-</div>
-<div class="panel">
-<div class="field"><label>What worked well?</label><textarea placeholder="Share your feedback"></textarea></div>
-<div class="field" style="margin-top:14px"><label>What should improve?</label><textarea placeholder="Suggest an improvement"></textarea></div>
-<button class="btn primary" style="margin-top:14px" onclick="notify('Feedback submitted')">Submit feedback</button>
-</div>
+  <div class="section-title"><div><h2>Feedback and reporting</h2><p>Use this area to report a concern or share feedback about the platform.</p></div></div>
+  <div class="panel"><div class="empty">The feedback submission workflow is not connected yet.</div></div>
 </section>
 <!-- PROFILE -->
 <section id="profile" class="view">
@@ -393,7 +290,7 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 </div>
 <div class="profile-grid">
 <div class="panel" style="text-align:center">
-<div class="avatar-lg" id="profileAvatar">M</div>
+<div class="avatar-lg" id="profileAvatar">S</div>
 <b id="profileName"></b>
 <div class="module" id="profileMeta"></div>
 <div class="actions" style="justify-content:center">
@@ -445,48 +342,15 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 </section>
 <!-- LIVE CHAT -->
 <section id="livechat" class="view">
-<div class="section-title">
-<div><h2>Live study-group chat</h2><p>Chat with members of your active study group in the same Meet-A-Buddy workspace.</p></div>
-<span class="tag green">● LIVE</span>
-</div>
-<div class="panel">
-<div id="liveMessages" style="height:390px;overflow:auto;background:#f8fafc;border-radius:14px;padding:14px">
-<div class="card" style="margin:8px 0;max-width:75%">
-<div class="row"><div class="avatar">L</div><div><b>Lerato</b><div class="module">18:02</div></div></div>
-<p>Hi team, I have added my Week 4 summary to the resource library.</p>
-</div>
-<div class="card" style="margin:8px 0 8px auto;max-width:75%;background:#e5f5ec">
-<div class="row"><div class="avatar" style="background:var(--teal)">M</div><div><b>Musa</b><div class="module">18:04</div></div></div>
-<p>Thanks. Let’s use it with the tutor video before Tuesday’s session.</p>
-</div>
-</div>
-<div style="display:flex;gap:10px;margin-top:14px">
-<input id="liveMsg" placeholder="Type a message to the group" style="flex:1;border:1px solid #cfd9e3;border-radius:9px;padding:11px">
-<button class="btn primary" onclick="sendLiveChat()">Send</button>
-</div>
-</div>
+  <div class="section-title"><div><h2>Live chat</h2><p>Group conversations will appear here once chat is connected to Supabase.</p></div><span class="tag">NOT CONNECTED</span></div>
+  <div class="panel"><div id="liveMessages" class="empty">No conversations yet. Live chat is not connected in this prototype.</div>
+    <div style="display:flex;gap:10px;margin-top:14px"><input id="liveMsg" disabled placeholder="Live chat is not available yet" style="flex:1;border:1px solid #cfd9e3;border-radius:9px;padding:11px"><button class="btn primary" disabled>Send</button></div>
+  </div>
 </section>
 <!-- LIVE VIDEO -->
 <section id="livevideo" class="view">
-<div class="section-title">
-<div><h2>Live video study room</h2><p>Start or join a live FAC1502 study session with your group.</p></div>
-<span class="tag green">● READY</span>
-</div>
-<div class="panel">
-<div id="liveVideoStage" class="video-stage">
-<div>
-<div class="play" style="margin:0 auto 18px" onclick="startLiveVideo()">▶️</div>
-<h3 style="margin:0 0 6px">FAC1502 Week 4 Revision</h3>
-<p style="color:#d5e0ef">Camera and microphone access will be requested when the room starts.</p>
-</div>
-<div class="video-caption">8 group members • Tuesday 18:00–19:00</div>
-</div>
-<div class="actions">
-<button class="btn primary" onclick="startLiveVideo()">Start live video</button>
-<button class="btn secondary" onclick="notify('Invite link copied')">Copy invite link</button>
-<button class="btn secondary" onclick="notify('Session scheduled for Tuesday 18:00')">Schedule session</button>
-</div>
-</div>
+  <div class="section-title"><div><h2>Live video</h2><p>Video rooms will be available after the conferencing feature is integrated.</p></div><span class="tag">NOT CONNECTED</span></div>
+  <div class="panel"><div class="empty">No live study rooms are available yet.</div></div>
 </section>
 </main>
 </div>
@@ -502,20 +366,7 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 </nav>
 </div>
 <div class="toast" id="toast"></div>
-<div class="modal" id="videoModal">
-<div class="modal-card">
-<button class="close" onclick="closeVideo()">×</button>
-<h2 style="color:var(--navy)">FAC1502 Week 4 concept video</h2>
-<div class="video-stage">
-<div class="play" onclick="notify('Video playback toggled')">▶️</div>
-<div class="video-caption">Approved tutor content • 08:42 • Captions available</div>
-</div>
-<div class="actions">
-<button class="btn primary" onclick="notify('Marked as completed');closeVideo()">Mark complete</button>
-<button class="btn secondary" onclick="notify('Added to group resources')">Add to group</button>
-</div>
-</div>
-</div>
+<div class="modal" id="videoModal"><div class="modal-card"><button class="close" onclick="closeVideo()">×</button><h2 style="color:var(--navy)">Video resources</h2><p>Video playback will be enabled when the video feature is connected.</p></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
@@ -535,72 +386,49 @@ const mabSupabase = window.supabase.createClient(
 );
 
 console.log('Meet-A-Buddy Supabase client initialized!');
-/* Degrees: each one lists its modules; the first module is used as the "current" module on the page. */
+/* Degree choices remain for existing profile compatibility. Module options load from Supabase. */
 const DEGREES = [
-   { id: 'bcom-acc', name: 'BCom Accounting', modules: ['FAC1502', 'FAC1503', 'TAX1501'] },
-   { id: 'bcom-bm', name: 'BCom Business Management', modules: ['BUS1501', 'MNB1501', 'ECS1501'] },
-   { id: 'bsc-comp', name: 'BSc Computing', modules: ['COS1511', 'INF1520', 'MAT1503'] },
-   { id: 'ba-law', name: 'LLB Law', modules: ['PVL1501', 'CMY1501', 'ILW1501'] }
-];
-const buddies = [
-   ['Lerato', 'Gauteng', 'Evenings', '92%', 'bcom-acc'],
-   ['Thabo', 'Limpopo', 'Weekends', '88%', 'bcom-acc'],
-   ['Naledi', 'Gauteng', 'Mornings', '84%', 'bcom-acc'],
-   ['Ayanda', 'Mpumalanga', 'Evenings', '81%', 'bcom-bm'],
-   ['Kabelo', 'North West', 'Weekends', '79%', 'bcom-bm'],
-   ['Zanele', 'Gauteng', 'Flexible', '76%', 'bcom-bm'],
-   ['Sipho', 'KwaZulu-Natal', 'Evenings', '90%', 'bsc-comp'],
-   ['Palesa', 'Free State', 'Mornings', '83%', 'bsc-comp'],
-   ['Karabo', 'Gauteng', 'Weekends', '87%', 'ba-law'],
-   ['Nomsa', 'Eastern Cape', 'Flexible', '78%', 'ba-law']
-];
-const resources = [
-   ['Week 4 concept video', 'video', 'approved', 'Tutor video • 08:42', 'bcom-acc'],
-   ['Practice questions', 'document', 'approved', 'PDF • 12 questions', 'bcom-acc'],
-   ['Musa’s Week 4 summary', 'document', 'peer', 'Peer contribution • 3 pages', 'bcom-acc'],
-   ['Group session recording', 'video', 'peer', 'Video • 48:10', 'bcom-bm'],
-   ['Tutor slide pack', 'presentation', 'approved', 'PPTX • 18 slides', 'bcom-bm'],
-   ['Exam preparation tips', 'document', 'peer', 'Peer contribution • PDF', 'bcom-bm'],
-   ['Intro to C++ lecture', 'video', 'approved', 'Tutor video • 22:15', 'bsc-comp'],
-   ['Algorithms cheat sheet', 'document', 'peer', 'Peer contribution • PDF', 'bsc-comp'],
-   ['Law of persons summary', 'document', 'approved', 'PDF • 9 pages', 'ba-law'],
-   ['Case briefing walkthrough', 'video', 'peer', 'Video • 15:30', 'ba-law']
+   { id: 'bcom-acc', name: 'BCom Accounting' },
+   { id: 'bcom-bm', name: 'BCom Business Management' },
+   { id: 'bsc-comp', name: 'BSc Computing' },
+   { id: 'ba-law', name: 'LLB Law' }
 ];
 let degreeId = localStorage.getItem('mab-degree') || DEGREES[0].id;
 if (!DEGREES.some(d => d.id === degreeId)) degreeId = DEGREES[0].id;
 const degree = () => DEGREES.find(d => d.id === degreeId);
 const emptyMsg = what => `<div class="empty">No ${what} for ${degree().name} yet.</div>`;
-/* Swap the page's hard-coded module code for the selected degree's main module. */
-let shownModule = 'FAC1502';
-function swapModuleText(to) {
-   if (to === shownModule) return;
-   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-   while (w.nextNode()) if (w.currentNode.nodeValue.includes(shownModule)) w.currentNode.nodeValue = w.currentNode.nodeValue.split(shownModule).join(to);
-   document.querySelectorAll('[placeholder]').forEach(el => el.placeholder = el.placeholder.split(shownModule).join(to));
-   shownModule = to;
-}
 function setDegree(id) {
    degreeId = id;
    localStorage.setItem('mab-degree', id);
    document.querySelectorAll('.degree-select').forEach(s => s.value = id);
-   const d = degree();
-   swapModuleText(d.modules[0]);
-   const modSel = document.querySelector('#upload select');
-   modSel.innerHTML = d.modules.map(m => `<option>${m}</option>`).join('');
    drawBuddies();
    drawResources();
 }
 function drawBuddies() {
-   const list = buddies.filter(b => b[4] === degreeId);
-   document.getElementById('buddyGrid').innerHTML = list.length ? list.map((b, i) => `<div class="card"><div class="row"><div class="avatar" style="background:${['#235ba8','#1f9d8b','#f3a42d','#279b5f'][i%4]}">${b[0][0]}</div><div><h3>${b[0]}</h3><div class="module">${b[1]} • ${b[2]}</div></div></div><p>Sample prototype match based on the selected degree. Profile matching is not connected yet.</p><div class="row space"><span class="tag green">${b[3]} match</span><button class="btn primary small" onclick="notify('Buddy request sent to ${b[0]}')">Connect</button></div></div>`).join('') : emptyMsg('study buddies')
+   document.getElementById('buddyGrid').innerHTML = '<div class=\"empty\">No study-buddy matches to show yet. Matching will use real student profiles and module selections when connected.</div>';
 }
 let currentFilter = 'all', storedItems = [], moderationItems = [];
+async function loadModuleOptions() {
+   const select = document.getElementById('uploadModule');
+   if (!select) return;
+   select.innerHTML = '<option value="">Loading modules…</option>';
+   const { data, error } = await mabSupabase.from('modules').select('module_code,module_name').order('module_code');
+   if (error) {
+      select.innerHTML = '<option value="">Modules unavailable</option>';
+      console.error('Could not load modules:', error);
+      return;
+   }
+   if (!data || !data.length) {
+      select.innerHTML = '<option value="">No modules have been added yet</option>';
+      return;
+   }
+   select.innerHTML = '<option value="">Select a module</option>' + data.map(m => `<option value="${esc(m.module_code)}">${esc(m.module_code)}${m.module_name ? ' — ' + esc(m.module_name) : ''}</option>`).join('');
+}
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function drawResources(filter = currentFilter) {
    currentFilter = filter;
-   const allowedModules = degree().modules;
-   const uploaded = storedItems.filter(r => allowedModules.includes(r.moduleCode) && (
-      filter === 'all' || filter === r.status || filter === r.kind || filter === 'peer'
+   const uploaded = storedItems.filter(r => (
+      filter === 'all' || filter === r.status || filter === r.kind
    )).map(r => {
       const own = r.uploadedBy === currentUser?.id;
       const label = r.status === 'approved' ? 'APPROVED' : (own ? 'YOUR SUBMISSION • ' + String(r.status).toUpperCase() : String(r.status).toUpperCase());
@@ -608,8 +436,7 @@ function drawResources(filter = currentFilter) {
       const removeButton = own ? ` <button class="btn secondary small" onclick="deleteStored('${esc(r.id)}')">Delete</button>` : '';
       return `<div class="card resource"><span class="tag ${tagClass}">${label}</span><h3>${esc(r.title)}</h3><p>${esc(r.moduleCode)} • ${esc(r.ctype)} • ${(r.size/1024/1024).toFixed(1)} MB</p>${r.desc?`<p class="module">${esc(r.desc)}</p>`:''}<button class="btn secondary small" onclick="openStored('${esc(r.id)}')">${r.kind==='video'?'Watch':'Open'}</button>${removeButton}</div>`;
    });
-   const builtIn = resources.filter(r => r[4] === degreeId && (filter === 'all' || filter === r[1] || filter === r[2])).map(r => `<div class="card resource"><span class="tag ${r[2]==='approved'?'green':'amber'}">${r[2].toUpperCase()}</span><h3>${esc(r[0])}</h3><p>${esc(r[3])}</p><button class="btn secondary small" onclick="${r[1]==='video'?"openVideo()":"notify('Sample resource preview only')"}">${r[1]==='video'?'Watch':'Open'}</button></div>`);
-   const all = uploaded.concat(builtIn);
+   const all = uploaded;
    document.getElementById('resourceGrid').innerHTML = all.length ? all.join('') : emptyMsg('resources');
 }
 /* Supabase returns only rows permitted by the resources table's RLS policies:
@@ -729,13 +556,13 @@ function notify(msg) {
    setTimeout(() => t.style.display = 'none', 2300)
 }
 function openVideo() {
-   document.getElementById('videoModal').classList.add('open')
+   notify('Video playback is not connected yet.');
 }
 const defaultVideoModal = document.getElementById('videoModal').innerHTML;
 function closeVideo() {
    const m = document.getElementById('videoModal');
    m.classList.remove('open');
-   m.innerHTML = defaultVideoModal.split('FAC1502').join(shownModule)
+   m.innerHTML = defaultVideoModal
 }
 const dz = document.getElementById('dropzone'),
    fi = document.getElementById('fileInput');
@@ -776,7 +603,8 @@ async function submitContent() {
    const sec = document.getElementById('upload'), sel = sec.querySelectorAll('select');
    const title = document.getElementById('contentTitle').value.trim();
    const desc = sec.querySelector('textarea').value.trim();
-   const moduleCode = sel[0].value;
+   const moduleCode = document.getElementById('uploadModule').value;
+   if (!moduleCode) return notify('Select a module before uploading.');
    const contentType = sel[1].value;
    const { data: moduleRow, error: moduleError } = await mabSupabase
       .from('modules').select('id').eq('module_code', moduleCode).maybeSingle();
@@ -845,9 +673,7 @@ function sendLiveChat() {
    notify('Prototype only: chat is not connected to Supabase yet.')
 }
 function startLiveVideo() {
-   const stage = document.getElementById('liveVideoStage');
-   stage.innerHTML = '<div><div style="font-size:48px;margin-bottom:12px">🎥</div><h3 style="margin:0 0 8px">Live room started</h3><p style="color:#d5e0ef">FAC1502 Week 4 Revision</p><div style="margin-top:16px"><span class="tag green">' + esc(currentUser.first) + ' connected</span> <span class="tag">Waiting for group members…</span></div></div>';
-   notify('Prototype preview only: live video conferencing is not connected yet.')
+   notify('Live video is not connected yet.');
 }
 document.querySelectorAll('.degree-select').forEach(s => {
    s.innerHTML = DEGREES.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
@@ -910,6 +736,7 @@ async function startSession(authUser) {
    document.body.classList.remove('signed-out');
    renderUser();
    setDegree(currentUser.degree);
+   await loadModuleOptions();
    showView('dashboard');
    await loadStored();
 }
