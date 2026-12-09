@@ -360,27 +360,14 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 <!-- MODERATION -->
 <section id="moderation" class="view">
 <div class="section-title">
-<div><h2>Moderation queue</h2><p>Prototype reviewer view; approval controls are not yet backed by moderator permissions.</p></div>
+<div><h2>Moderation queue</h2><p>Pending student resources are visible to authorised moderators only.</p></div>
+<button class="btn secondary small" onclick="loadModerationQueue()">Refresh queue</button>
 </div>
-<div class="grid">
-<div class="card">
-<span class="tag amber">PENDING</span>
-<h3>FAC1502 Week 4 explainer.mp4</h3>
-<p>Uploaded by Musa • Video • 42 MB</p>
-<button class="btn primary small" onclick="approve(this)">Approve</button>
-<button class="btn secondary small" onclick="notify('Changes requested')">Request changes</button>
-</div>
-<div class="card">
-<span class="tag amber">PENDING</span>
-<h3>Practice question guide.pdf</h3>
-<p>Uploaded by Lerato • PDF • 1.8 MB</p>
-<button class="btn primary small" onclick="approve(this)">Approve</button>
-<button class="btn secondary small" onclick="notify('Content rejected')">Reject</button>
-</div>
-<div class="card">
+<div id="moderationNotice" class="panel" style="margin-bottom:16px">Checking moderator permissions…</div>
+<div class="grid" id="moderationQueue"></div>
+<div class="panel" style="margin-top:18px">
 <h3>Review checklist</h3>
-<p>Ownership • Accuracy • Personal data • Academic integrity • Accessibility • Correct module tags</p>
-</div>
+<p>Check ownership or sharing permission, accuracy, personal information, academic integrity, accessibility and correct module tagging before approval.</p>
 </div>
 </section>
 <!-- FEEDBACK -->
@@ -607,39 +594,104 @@ function drawBuddies() {
    const list = buddies.filter(b => b[4] === degreeId);
    document.getElementById('buddyGrid').innerHTML = list.length ? list.map((b, i) => `<div class="card"><div class="row"><div class="avatar" style="background:${['#235ba8','#1f9d8b','#f3a42d','#279b5f'][i%4]}">${b[0][0]}</div><div><h3>${b[0]}</h3><div class="module">${b[1]} • ${b[2]}</div></div></div><p>Sample prototype match based on the selected degree. Profile matching is not connected yet.</p><div class="row space"><span class="tag green">${b[3]} match</span><button class="btn primary small" onclick="notify('Buddy request sent to ${b[0]}')">Connect</button></div></div>`).join('') : emptyMsg('study buddies')
 }
-let currentFilter = 'all', storedItems = [];
-const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let currentFilter = 'all', storedItems = [], moderationItems = [];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function drawResources(filter = currentFilter) {
    currentFilter = filter;
-   const match = (kind, status) => filter === 'all' || kind === filter || status === filter;
-   const uploaded = storedItems.filter(r => (r.degree || 'bcom-acc') === degreeId && match(r.kind, 'peer')).map(r => `<div class="card resource"><span class="tag amber">YOUR SUBMISSION</span><h3>${esc(r.title)}</h3><p>${esc(r.ctype)} • ${(r.size/1024/1024).toFixed(1)} MB • ${esc(r.status || 'pending')}</p>${r.desc?`<p class="module">${esc(r.desc)}</p>`:''}<button class="btn secondary small" onclick="openStored('${esc(r.id)}')">${r.kind==='video'?'Watch':'Open'}</button> <button class="btn secondary small" onclick="deleteStored('${esc(r.id)}')">Delete</button></div>`);
-   const builtIn = resources.filter(r => r[4] === degreeId && match(r[1], r[2])).map(r => `<div class="card resource"><span class="tag ${r[2]==='approved'?'green':'amber'}">${r[2].toUpperCase()}</span><h3>${r[0]}</h3><p>${r[3]}</p><button class="btn secondary small" onclick="${r[1]==='video'?"openVideo()":"notify('Resource opened')"}">${r[1]==='video'?'Watch':'Open'}</button></div>`);
+   const allowedModules = degree().modules;
+   const uploaded = storedItems.filter(r => allowedModules.includes(r.moduleCode) && (
+      filter === 'all' || filter === r.status || filter === r.kind || filter === 'peer'
+   )).map(r => {
+      const own = r.uploadedBy === currentUser?.id;
+      const label = r.status === 'approved' ? 'APPROVED' : (own ? 'YOUR SUBMISSION • ' + String(r.status).toUpperCase() : String(r.status).toUpperCase());
+      const tagClass = r.status === 'approved' ? 'green' : 'amber';
+      const removeButton = own ? ` <button class="btn secondary small" onclick="deleteStored('${esc(r.id)}')">Delete</button>` : '';
+      return `<div class="card resource"><span class="tag ${tagClass}">${label}</span><h3>${esc(r.title)}</h3><p>${esc(r.moduleCode)} • ${esc(r.ctype)} • ${(r.size/1024/1024).toFixed(1)} MB</p>${r.desc?`<p class="module">${esc(r.desc)}</p>`:''}<button class="btn secondary small" onclick="openStored('${esc(r.id)}')">${r.kind==='video'?'Watch':'Open'}</button>${removeButton}</div>`;
+   });
+   const builtIn = resources.filter(r => r[4] === degreeId && (filter === 'all' || filter === r[1] || filter === r[2])).map(r => `<div class="card resource"><span class="tag ${r[2]==='approved'?'green':'amber'}">${r[2].toUpperCase()}</span><h3>${esc(r[0])}</h3><p>${esc(r[3])}</p><button class="btn secondary small" onclick="${r[1]==='video'?"openVideo()":"notify('Sample resource preview only')"}">${r[1]==='video'?'Watch':'Open'}</button></div>`);
    const all = uploaded.concat(builtIn);
-   document.getElementById('resourceGrid').innerHTML = all.length ? all.join('') : emptyMsg('resources')
+   document.getElementById('resourceGrid').innerHTML = all.length ? all.join('') : emptyMsg('resources');
 }
-/* ---- Supabase resource storage ---- */
+/* Supabase returns only rows permitted by the resources table's RLS policies:
+   the student's own submissions and approved resources shared with students. */
 async function loadStored() {
    if (!currentUser) { storedItems = []; drawResources(); return; }
    const { data, error } = await mabSupabase
       .from('resources')
-      .select('id,title,description,file_name,file_path,file_type,file_size,status,module_id,uploaded_by')
-      .eq('uploaded_by', currentUser.id)
-      .order('id', { ascending: false });
+      .select('id,title,description,file_name,file_path,file_type,file_size,status,module_id,uploaded_by,created_at')
+      .order('created_at', { ascending: false });
    if (error) throw error;
+   const moduleIds = [...new Set((data || []).map(r => r.module_id).filter(Boolean))];
+   let moduleRows = [];
+   if (moduleIds.length) {
+      const result = await mabSupabase.from('modules').select('id,module_code').in('id', moduleIds);
+      if (result.error) throw result.error;
+      moduleRows = result.data || [];
+   }
+   const moduleCodes = new Map(moduleRows.map(m => [m.id, m.module_code]));
    storedItems = (data || []).map(r => ({
-      id: r.id,
-      title: r.title,
-      desc: r.description || '',
-      name: r.file_name,
-      path: r.file_path,
-      size: Number(r.file_size || 0),
+      id: r.id, title: r.title, desc: r.description || '', name: r.file_name,
+      path: r.file_path, size: Number(r.file_size || 0),
       kind: (r.file_type || '').startsWith('video/') ? 'video' : (r.file_type || '').startsWith('image/') ? 'image' : 'document',
-      ctype: r.file_type || 'file',
-      module: r.module_id || 'Module',
-      status: r.status || 'pending',
-      degree: degreeId
+      ctype: r.file_type || 'file', moduleCode: moduleCodes.get(r.module_id) || 'Unknown module',
+      status: r.status || 'pending', uploadedBy: r.uploaded_by, createdAt: r.created_at
    }));
    drawResources();
+}
+/* ---- Moderator-only queue ---- */
+async function loadModerationQueue() {
+   const notice = document.getElementById('moderationNotice');
+   const queue = document.getElementById('moderationQueue');
+   if (!currentUser) { notice.textContent = 'Please log in to continue.'; queue.innerHTML = ''; return; }
+   notice.textContent = 'Checking moderator permissions…';
+   queue.innerHTML = '';
+   try {
+      const { data: allowed, error: roleError } = await mabSupabase.rpc('is_moderator');
+      if (roleError) throw roleError;
+      if (allowed !== true) {
+         notice.textContent = 'This area is restricted. Your account has not been assigned moderator access.';
+         return;
+      }
+      notice.textContent = 'Moderator access confirmed. Review pending submissions below.';
+      const { data, error } = await mabSupabase.from('resources')
+         .select('id,title,description,file_name,file_path,file_type,file_size,module_id,uploaded_by,created_at')
+         .eq('status', 'pending').order('created_at', { ascending: true });
+      if (error) throw error;
+      const moduleIds = [...new Set((data || []).map(r => r.module_id).filter(Boolean))];
+      let moduleRows = [];
+      if (moduleIds.length) {
+         const result = await mabSupabase.from('modules').select('id,module_code').in('id', moduleIds);
+         if (result.error) throw result.error;
+         moduleRows = result.data || [];
+      }
+      const moduleCodes = new Map(moduleRows.map(m => [m.id, m.module_code]));
+      moderationItems = data || [];
+      if (!moderationItems.length) { queue.innerHTML = '<div class="empty">There are no pending resources to review.</div>'; return; }
+      queue.innerHTML = moderationItems.map(r => {
+         const code = moduleCodes.get(r.module_id) || 'Unknown module';
+         const size = (Number(r.file_size || 0)/1024/1024).toFixed(1);
+         const date = r.created_at ? new Date(r.created_at).toLocaleString() : 'Date unavailable';
+         return `<div class="card"><span class="tag amber">PENDING REVIEW</span><h3>${esc(r.title)}</h3><p>${esc(code)} • ${esc(r.file_type || 'File')} • ${size} MB</p><p class="module">Uploader ID: ${esc(r.uploaded_by)}<br>Submitted: ${esc(date)}</p><p>${esc(r.description || '')}</p><button class="btn secondary small" onclick="reviewResource('${esc(r.id)}')">Open for review</button> <button class="btn primary small" onclick="moderateResource('${esc(r.id)}','approved')">Approve</button> <button class="btn secondary small" onclick="moderateResource('${esc(r.id)}','rejected')">Reject</button></div>`;
+      }).join('');
+   } catch (error) {
+      console.error('Moderation queue error:', error);
+      notice.textContent = 'Could not load moderation queue: ' + (error.message || 'Check the moderator SQL setup and RLS policies.');
+   }
+}
+async function reviewResource(id) {
+   const item = moderationItems.find(r => String(r.id) === String(id));
+   if (!item) return notify('Submission not found. Refresh the queue.');
+   const { data, error } = await mabSupabase.storage.from('study-resources').createSignedUrl(item.file_path, 60);
+   if (error) return notify('Could not open submission: ' + error.message);
+   window.open(data.signedUrl, '_blank', 'noopener');
+}
+async function moderateResource(id, status) {
+   if (!['approved','rejected'].includes(status)) return;
+   if (!confirm(`Are you sure you want to ${status} this resource?`)) return;
+   const { error } = await mabSupabase.rpc('moderate_resource', { p_resource_id: id, p_new_status: status });
+   if (error) return notify('Moderation action failed: ' + error.message);
+   notify('Resource ' + status + ' successfully.');
+   await Promise.all([loadModerationQueue(), loadStored()]);
 }
 async function openStored(id) {
    const item = storedItems.find(r => String(r.id) === String(id));
@@ -666,10 +718,9 @@ function showView(id) {
    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
    document.getElementById(id).classList.add('active');
    document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === id));
-   window.scrollTo({
-       top: 0,
-       behavior: 'smooth'
-   })
+   if (id === 'moderation' && currentUser) loadModerationQueue();
+   if (id === 'resources' && currentUser) loadStored().catch(e => notify('Could not refresh resources: ' + e.message));
+   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function notify(msg) {
    const t = document.getElementById('toast');
@@ -774,12 +825,6 @@ async function submitContent() {
    ['rights', 'integrity', 'consent'].forEach(id => document.getElementById(id).checked = false);
    await loadStored();
    showView('resources');
-}
-function approve(btn) {
-   btn.closest('.card').querySelector('.tag').className = 'tag green';
-   btn.closest('.card').querySelector('.tag').textContent = 'APPROVED';
-   btn.remove();
-   notify('Content approved and published')
 }
 function sendLiveChat() {
    const input = document.getElementById('liveMsg');
