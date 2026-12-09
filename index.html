@@ -377,6 +377,9 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 const SUPABASE_URL =
   'https://wsepbcyzwwhhfmmsjsat.supabase.co';
 
+// Always return confirmation links to the live Meet-A-Buddy website.
+const MAB_APP_URL = 'https://meet-a-buddy.vercel.app';
+
 const SUPABASE_PUBLISHABLE_KEY =
   'sb_publishable_CjIFZ8sQSz_RESlZSBSKYQ_ayQR1B_f';
 
@@ -768,7 +771,7 @@ document.getElementById('signupForm').addEventListener('submit', async e => {
    const metadata = { first_name: v('suFirst'), last_name: v('suLast'), student_number: v('suStudent'), degree: v('suDegree'), availability: [] };
    const { data, error } = await mabSupabase.auth.signUp({
       email, password,
-      options: { data: metadata, emailRedirectTo: window.location.origin }
+      options: { data: metadata, emailRedirectTo: MAB_APP_URL }
    });
    if (error) { err.textContent = error.message; return; }
    e.target.reset();
