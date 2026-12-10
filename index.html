@@ -301,17 +301,23 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 </div>
 <div style="display:grid;gap:18px">
 <form class="panel" id="profileForm" novalidate>
-<h3>Personal details</h3>
+<h3>1. Personal information</h3>
 <div class="form-grid">
-<div class="field"><label for="pfFirst">First name</label><input id="pfFirst" required></div>
-<div class="field"><label for="pfLast">Last name</label><input id="pfLast" required></div>
-<div class="field"><label for="pfEmail">Email</label><input id="pfEmail" disabled></div>
-<div class="field"><label for="pfStudent">Student number</label><input id="pfStudent" inputmode="numeric"></div>
-<div class="field"><label for="pfDegree">Degree</label><select id="pfDegree"></select></div>
+<div class="field"><label for="pfPreferred">Preferred display name</label><input id="pfPreferred" maxlength="60" placeholder="Optional"></div>
+<div class="field"><label for="pfLanguage">Preferred language</label><select id="pfLanguage"><option>English</option><option>isiSwati</option><option>isiZulu</option><option>isiXhosa</option><option>Afrikaans</option><option>Sesotho</option><option>Setswana</option><option>Sepedi</option><option>Other</option></select></div>
+<div class="field"><label for="pfFirst">First name</label><input id="pfFirst" required autocomplete="given-name"></div>
+<div class="field"><label for="pfLast">Last name</label><input id="pfLast" required autocomplete="family-name"></div>
+<div class="field"><label for="pfEmail">Account email</label><input id="pfEmail" disabled></div>
+<div class="field"><label for="pfStudent">Student number (private)</label><input id="pfStudent" inputmode="numeric" disabled><small class="module">This is account information and is not displayed to other students.</small></div>
+<div class="field"><label for="pfBio">About me</label><textarea id="pfBio" maxlength="300" placeholder="Share a little about your study interests and the kind of study buddy you are looking for."></textarea></div>
+</div>
+<h3 style="margin-top:24px">2. Academic information</h3>
+<div class="form-grid">
+<div class="field"><label for="pfDegree">Degree / programme</label><select id="pfDegree"></select></div>
 <div class="field"><label for="pfRegion">Region</label><select id="pfRegion"><option value="">Select…</option><option>Eastern Cape</option><option>Free State</option><option>Gauteng</option><option>KwaZulu-Natal</option><option>Limpopo</option><option>Mpumalanga</option><option>North West</option><option>Northern Cape</option><option>Western Cape</option><option>Outside South Africa</option></select></div>
 </div>
-<h3 style="margin-top:22px">Study preferences</h3>
-<div class="field"><label>Availability</label>
+<h3 style="margin-top:24px">3. Study preferences</h3>
+<div class="field"><label>When are you generally available?</label>
 <div class="chips" id="pfAvail">
 <label><input type="checkbox" value="Mornings"><span>Mornings</span></label>
 <label><input type="checkbox" value="Afternoons"><span>Afternoons</span></label>
@@ -322,10 +328,17 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 <div class="field"><label for="pfStyle">Preferred study style</label><select id="pfStyle"><option>Group discussion</option><option>One-on-one</option><option>Quiet co-working</option><option>Quiz each other</option></select></div>
 <div class="field"><label for="pfMode">Meeting preference</label><select id="pfMode"><option>Online</option><option>In person</option><option>Either</option></select></div>
 </div>
-<div class="field" style="margin-top:14px"><label for="pfBio">About me</label><textarea id="pfBio" maxlength="300" placeholder="What are you working on, and what kind of study buddy are you looking for?"></textarea></div>
-<label class="module" style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" id="pfVisible"> Show my profile in buddy suggestions</label>
+<h3 style="margin-top:24px">4. My modules</h3>
+<p class="module">Choose the modules you are currently studying. These selections will be saved to your student profile.</p>
+<div class="field"><label for="pfModuleSelect">Add a module</label><select id="pfModuleSelect"><option value="">Loading modules…</option></select></div>
+<button class="btn secondary small" type="button" id="addProfileModule" style="margin-top:10px">Add selected module</button>
+<div id="pfSelectedModules" class="chips" style="margin-top:12px"></div>
+<div class="auth-error" id="moduleError"></div>
+<h3 style="margin-top:24px">5. Privacy</h3>
+<label class="module" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pfVisible"> Show my profile in buddy suggestions</label>
+<p class="module">Your student number and account email are not shown in public buddy suggestions.</p>
 <div class="auth-error" id="profileError"></div>
-<button class="btn primary" type="submit">Save changes</button>
+<button class="btn primary" type="submit">Save profile changes</button>
 </form>
 <form class="panel" id="passwordForm" novalidate>
 <h3>Change password</h3>
@@ -411,21 +424,23 @@ function drawBuddies() {
    document.getElementById('buddyGrid').innerHTML = '<div class=\"empty\">No study-buddy matches to show yet. Matching will use real student profiles and module selections when connected.</div>';
 }
 let currentFilter = 'all', storedItems = [], moderationItems = [];
+let availableProfileModules = [], selectedProfileModules = [];
 async function loadModuleOptions() {
    const select = document.getElementById('uploadModule');
-   if (!select) return;
-   select.innerHTML = '<option value="">Loading modules…</option>';
-   const { data, error } = await mabSupabase.from('modules').select('module_code,module_name').order('module_code');
+   const profileSelect = document.getElementById('pfModuleSelect');
+   if (select) select.innerHTML = '<option value="">Loading modules…</option>';
+   if (profileSelect) profileSelect.innerHTML = '<option value="">Loading modules…</option>';
+   const { data, error } = await mabSupabase.from('modules').select('id,module_code,module_name').order('module_code');
    if (error) {
-      select.innerHTML = '<option value="">Modules unavailable</option>';
+      if (select) select.innerHTML = '<option value="">Modules unavailable</option>';
+      if (profileSelect) profileSelect.innerHTML = '<option value="">Modules unavailable</option>';
       console.error('Could not load modules:', error);
       return;
    }
-   if (!data || !data.length) {
-      select.innerHTML = '<option value="">No modules have been added yet</option>';
-      return;
-   }
-   select.innerHTML = '<option value="">Select a module</option>' + data.map(m => `<option value="${esc(m.module_code)}">${esc(m.module_code)}${m.module_name ? ' — ' + esc(m.module_name) : ''}</option>`).join('');
+   availableProfileModules = data || [];
+   const options = '<option value="">Select a module</option>' + availableProfileModules.map(m => `<option value="${esc(m.id)}">${esc(m.module_code)}${m.module_name ? ' — ' + esc(m.module_name) : ''}</option>`).join('');
+   if (select) select.innerHTML = '<option value="">Select a module</option>' + availableProfileModules.map(m => `<option value="${esc(m.module_code)}">${esc(m.module_code)}${m.module_name ? ' — ' + esc(m.module_name) : ''}</option>`).join('');
+   if (profileSelect) profileSelect.innerHTML = availableProfileModules.length ? options : '<option value="">No modules have been added yet</option>';
 }
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function drawResources(filter = currentFilter) {
@@ -695,7 +710,7 @@ function degreeName(id) { return DEGREES.find(d => d.id === id)?.name || 'Degree
 async function getOrCreateProfile(authUser) {
    const meta = authUser.user_metadata || {};
    let { data: profile, error } = await mabSupabase.from('profiles')
-      .select('id,first_name,last_name,degree,region,bio,avatar_url,study_style,meeting_mode,is_visible')
+      .select('id,first_name,last_name,preferred_name,preferred_language,degree,region,bio,avatar_url,study_style,meeting_mode,is_visible')
       .eq('id', authUser.id).maybeSingle();
    if (error) throw error;
    if (!profile) {
@@ -703,6 +718,8 @@ async function getOrCreateProfile(authUser) {
          id: authUser.id,
          first_name: meta.first_name || '',
          last_name: meta.last_name || '',
+         preferred_name: meta.preferred_name || null,
+         preferred_language: meta.preferred_language || 'English',
          degree: meta.degree || DEGREES[0].id,
          region: meta.region || null,
          bio: meta.bio || null,
@@ -711,7 +728,7 @@ async function getOrCreateProfile(authUser) {
          is_visible: meta.is_visible !== false
       };
       const result = await mabSupabase.from('profiles').upsert(initial, { onConflict: 'id' })
-         .select('id,first_name,last_name,degree,region,bio,avatar_url,study_style,meeting_mode,is_visible').single();
+         .select('id,first_name,last_name,preferred_name,preferred_language,degree,region,bio,avatar_url,study_style,meeting_mode,is_visible').single();
       if (result.error) throw result.error;
       profile = result.data;
    }
@@ -724,6 +741,8 @@ async function startSession(authUser) {
    currentUser = {
       id: authUser.id,
       first: profile.first_name || meta.first_name || '',
+      preferredName: profile.preferred_name || '',
+      preferredLanguage: profile.preferred_language || 'English',
       last: profile.last_name || meta.last_name || '',
       email: authUser.email || '',
       studentNo: meta.student_number || '',
@@ -736,6 +755,7 @@ async function startSession(authUser) {
       availability: Array.isArray(meta.availability) ? meta.availability : [],
       photo: localStorage.getItem('mab-photo-' + authUser.id) || null
    };
+   selectedProfileModules = [];
    document.body.classList.remove('signed-out');
    renderUser();
    setDegree(currentUser.degree);
@@ -808,6 +828,8 @@ async function saveUser(changes) {
       id: currentUser.id,
       first_name: next.first,
       last_name: next.last,
+      preferred_name: next.preferredName || null,
+      preferred_language: next.preferredLanguage || 'English',
       degree: next.degree,
       region: next.region || null,
       bio: next.bio || null,
@@ -819,6 +841,7 @@ async function saveUser(changes) {
    if (error) throw error;
    const { error: metaError } = await mabSupabase.auth.updateUser({ data: {
       first_name: next.first, last_name: next.last, student_number: next.studentNo,
+      preferred_name: next.preferredName || '', preferred_language: next.preferredLanguage || 'English',
       degree: next.degree, availability: next.availability || []
    }});
    if (metaError) throw metaError;
@@ -829,21 +852,24 @@ const avatarHtml = u => u.photo ? `<img src="${u.photo}" alt="">` : esc((u.first
 function renderUser() {
    const u = currentUser;
    if (!u) return;
-   document.getElementById('userName').textContent = u.first + ' ' + u.last;
+   document.getElementById('userName').textContent = u.preferredName || (u.first + ' ' + u.last);
    document.getElementById('topAvatar').innerHTML = avatarHtml(u);
    document.getElementById('profileAvatar').innerHTML = avatarHtml(u);
-   document.getElementById('profileName').textContent = u.first + ' ' + u.last;
+   document.getElementById('profileName').textContent = u.preferredName || (u.first + ' ' + u.last);
    document.getElementById('profileMeta').textContent = degreeName(u.degree) + (u.region ? ' • ' + u.region : '');
 }
 function fillProfileForm() {
    if (!currentUser) return;
    const u = currentUser, set = (id, v) => document.getElementById(id).value = v ?? '';
+   set('pfPreferred', u.preferredName); set('pfLanguage', u.preferredLanguage || 'English');
    set('pfFirst', u.first); set('pfLast', u.last); set('pfEmail', u.email); set('pfStudent', u.studentNo);
    set('pfDegree', u.degree); set('pfRegion', u.region); set('pfStyle', u.style || 'Group discussion');
    set('pfMode', u.mode || 'Online'); set('pfBio', u.bio);
    document.querySelectorAll('#pfAvail input').forEach(c => c.checked = (u.availability || []).includes(c.value));
    document.getElementById('pfVisible').checked = u.visible !== false;
    document.getElementById('profileError').textContent = '';
+   document.getElementById('moduleError').textContent = '';
+   loadSelectedProfileModules();
    document.getElementById('passwordForm').reset();
    document.getElementById('passwordError').textContent = '';
 }
@@ -856,14 +882,62 @@ document.getElementById('profileForm').addEventListener('submit', async e => {
    if (v('pfStudent') && !/^\d{6,10}$/.test(v('pfStudent'))) return err.textContent = 'Student number must be 6–10 digits.';
    err.textContent = 'Saving profile…';
    try {
-      await saveUser({ first: v('pfFirst'), last: v('pfLast'), studentNo: v('pfStudent'), degree: v('pfDegree'), region: v('pfRegion'),
+      await saveUser({ preferredName: v('pfPreferred'), preferredLanguage: v('pfLanguage'), first: v('pfFirst'), last: v('pfLast'), studentNo: v('pfStudent'), degree: v('pfDegree'), region: v('pfRegion'),
          style: v('pfStyle'), mode: v('pfMode'), bio: v('pfBio'), visible: document.getElementById('pfVisible').checked,
          availability: [...document.querySelectorAll('#pfAvail input:checked')].map(c => c.value) });
+      await saveSelectedProfileModules();
       setDegree(currentUser.degree);
       err.textContent = '';
       notify('Profile saved to Supabase');
    } catch (error) { console.error(error); err.textContent = 'Profile could not be saved: ' + error.message; }
 });
+async function loadSelectedProfileModules() {
+   if (!currentUser) return;
+   const host = document.getElementById('pfSelectedModules');
+   host.innerHTML = '<span class="module">Loading your modules…</span>';
+   const { data, error } = await mabSupabase.from('student_modules').select('module_id').eq('student_id', currentUser.id);
+   if (error) {
+      host.innerHTML = '<span class="module">Could not load your modules.</span>';
+      document.getElementById('moduleError').textContent = 'Modules could not be loaded: ' + error.message;
+      return;
+   }
+   selectedProfileModules = (data || []).map(row => row.module_id);
+   renderSelectedProfileModules();
+}
+function renderSelectedProfileModules() {
+   const host = document.getElementById('pfSelectedModules');
+   const chosen = availableProfileModules.filter(m => selectedProfileModules.includes(m.id));
+   host.innerHTML = chosen.length ? chosen.map(m => `<span class="tag">${esc(m.module_code)} <button type="button" aria-label="Remove ${esc(m.module_code)}" onclick="removeProfileModule('${esc(m.id)}')" style="border:0;background:none;color:inherit;font-weight:700;padding:0 0 0 5px">×</button></span>`).join('') : '<span class="module">No modules selected yet.</span>';
+}
+function removeProfileModule(id) {
+   selectedProfileModules = selectedProfileModules.filter(value => value !== id);
+   renderSelectedProfileModules();
+}
+document.getElementById('addProfileModule').addEventListener('click', () => {
+   const id = document.getElementById('pfModuleSelect').value;
+   const err = document.getElementById('moduleError');
+   if (!id) { err.textContent = 'Select a module first.'; return; }
+   if (!selectedProfileModules.includes(id)) selectedProfileModules.push(id);
+   err.textContent = '';
+   renderSelectedProfileModules();
+});
+async function saveSelectedProfileModules() {
+   const err = document.getElementById('moduleError');
+   const { data: existing, error: readError } = await mabSupabase.from('student_modules').select('module_id').eq('student_id', currentUser.id);
+   if (readError) throw new Error('Could not read your saved modules: ' + readError.message);
+   const currentIds = (existing || []).map(row => row.module_id);
+   const toAdd = selectedProfileModules.filter(id => !currentIds.includes(id));
+   const toRemove = currentIds.filter(id => !selectedProfileModules.includes(id));
+   if (toRemove.length) {
+      const { error } = await mabSupabase.from('student_modules').delete().eq('student_id', currentUser.id).in('module_id', toRemove);
+      if (error) throw new Error('Could not remove modules: ' + error.message);
+   }
+   if (toAdd.length) {
+      const { error } = await mabSupabase.from('student_modules').insert(toAdd.map(module_id => ({ student_id: currentUser.id, module_id })));
+      if (error) throw new Error('Could not add modules: ' + error.message);
+   }
+   err.textContent = '';
+}
 document.getElementById('passwordForm').addEventListener('submit', async e => {
    e.preventDefault();
    const val = id => document.getElementById(id).value, err = document.getElementById('passwordError');
