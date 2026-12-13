@@ -74,8 +74,7 @@
       }
     }
     function goToApp() {
-      const requested = new URLSearchParams(location.search).get('next');
-      location.replace(requested === '/app.html' ? '/app.html' : '/app.html');
+      location.replace('/app.html');
     }
     function showAuth(which) {
       $('loginPane').hidden = which !== 'login';
@@ -119,9 +118,9 @@
       if (error) { $('signupError').textContent = error.message; return; }
       if (data.session) { setSessionCookie(data.session); goToApp(); return; }
       $('signupError').textContent = '';
+      showAuth('login');
       $('notice').textContent = 'Account created. Check your email for the confirmation link, then return here to log in.';
       $('notice').hidden = false;
-      showAuth('login');
     });
   </script>
 </body>
