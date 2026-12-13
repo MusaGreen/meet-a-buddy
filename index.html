@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#123a63">
-  <title>Sign in · Meet-A-Buddy</title>
+  <title>Sign in Â· Meet-A-Buddy</title>
   <style>
     :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d2733;background:#f3f6f9}
     *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,#123a63,#1d5a8f)}
@@ -59,6 +59,18 @@
     <div class="notice" id="notice" hidden></div>
   </main>
   <script>
+    // Prevent a silent native form reload if the Supabase client fails to load.
+    window.mabAuthReady = false;
+    document.querySelectorAll('#loginForm, #signupForm').forEach(form => {
+      form.addEventListener('submit', event => {
+        if (window.mabAuthReady) return;
+        event.preventDefault();
+        const message = document.getElementById(form.id === 'loginForm' ? 'loginError' : 'signupError');
+        message.textContent = 'Sign-in is temporarily unavailable. Refresh the page and try again.';
+      });
+    });
+  </script>
+  <script>
     const SUPABASE_URL = 'https://wsepbcyzwwhhfmmsjsat.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_CjIFZ8sQSz_RESlZSBSKYQ_ayQR1B_f';
     const APP_URL = 'https://meet-a-buddy.vercel.app';
@@ -92,7 +104,7 @@
     })();
     $('loginForm').addEventListener('submit', async event => {
       event.preventDefault();
-      $('loginError').textContent = 'Signing in…';
+      $('loginError').textContent = 'Signing inâ€¦';
       const { data, error } = await supabase.auth.signInWithPassword({
         email: $('loginEmail').value.trim().toLowerCase(),
         password: $('loginPassword').value
@@ -106,10 +118,10 @@
       const first = $('suFirst').value.trim(), last = $('suLast').value.trim();
       const student = $('suStudent').value.trim(), password = $('suPassword').value;
       const email = $('suEmail').value.trim().toLowerCase();
-      if (!/^\d{6,10}$/.test(student)) { $('signupError').textContent = 'Student number must be 6–10 digits.'; return; }
+      if (!/^\d{6,10}$/.test(student)) { $('signupError').textContent = 'Student number must be 6â€“10 digits.'; return; }
       if (password.length < 8) { $('signupError').textContent = 'Password must be at least 8 characters.'; return; }
       if (password !== $('suConfirm').value) { $('signupError').textContent = 'Passwords do not match.'; return; }
-      $('signupError').textContent = 'Creating your account…';
+      $('signupError').textContent = 'Creating your accountâ€¦';
       const degreeMap = {'BCom Accounting':'bcom-acc','BCom Business Management':'bcom-bm','BSc Computing':'bsc-comp','LLB Law':'ba-law'};
       const { data, error } = await supabase.auth.signUp({
         email, password,
@@ -122,6 +134,7 @@
       $('notice').textContent = 'Account created. Check your email for the confirmation link, then return here to log in.';
       $('notice').hidden = false;
     });
+    window.mabAuthReady = true;
   </script>
 </body>
 </html>
