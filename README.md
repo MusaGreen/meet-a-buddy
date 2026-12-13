@@ -1,14 +1,14 @@
----
-name: HTML Starter
-slug: html-starter-with-analytics
-description: HTML5 template with analytics and advanced routing configuration.
-deployUrl: https://vercel.com/new/clone?repository-url=https://github.com/vercel/examples/tree/main/solutions/html&project-name=html
-relatedTemplates:
-  - nextjs-boilerplate
----
+# Meet-A-Buddy
 
-# HTML Starter
+Static student study-buddy app using Supabase Auth, Postgres, and Storage.
 
-This is a starter HTML5 templates which is configured with Vercel Analytics (through a `script` tag), advanced routing with [Vercel Edge Middleware](https://vercel.com/docs/concepts/functions/edge-middleware), as well as some basic styles
+## Authentication and routes
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/vercel/examples/tree/main/solutions/html&project-name=html)
+- `/` serves the sign-in and sign-up page.
+- `/app.html` serves the app after the Vercel middleware validates its Supabase access token with the Auth `/user` endpoint.
+- The browser keeps the Supabase session and mirrors its access token into a same-site cookie for the route check. No service-role key is used.
+- Public database tables have row-level security enabled. Keep database access rules in Supabase RLS policies; the route gate only controls the app document.
+- Email confirmation redirects to `https://meet-a-buddy.vercel.app`; add that URL to Supabase Auth's allowed redirect URLs if it is not already listed.
+
+The Vercel project must deploy this directory as its project root. The app uses the existing Supabase project `wsepbcyzwwhhfmmsjsat`.
+
