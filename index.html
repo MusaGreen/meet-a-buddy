@@ -753,8 +753,18 @@ async function startSession(authUser) {
       bio: profile.bio || '',
       visible: profile.is_visible !== false,
       availability: Array.isArray(meta.availability) ? meta.availability : [],
-      photo: localStorage.getItem('mab-photo-' + authUser.id) || null
+      avatarPath: profile.avatar_url || null,
+      photo: null
    };
+   if (currentUser.avatarPath) {
+      const { data: avatarData, error: avatarError } = await mabSupabase.storage
+         .from('profile-avatars').createSignedUrl(currentUser.avatarPath, 3600);
+      if (avatarError) console.warn('Could not load profile avatar:', avatarError.message);
+      currentUser.photo = avatarData?.signedUrl || null;
+   } else {
+      // Keep an older browser-only photo visible until the student uploads it to Storage.
+      currentUser.photo = localStorage.getItem('mab-photo-' + authUser.id) || null;
+   }
    selectedProfileModules = [];
    document.body.classList.remove('signed-out');
    renderUser();
@@ -951,30 +961,65 @@ document.getElementById('passwordForm').addEventListener('submit', async e => {
    e.target.reset(); err.textContent = '';
    notify('Password updated through Supabase Auth');
 });
-/* Profile photo: crop to a square and shrink to 256px so it fits in browser storage. */
-document.getElementById('photoInput').addEventListener('change', e => {
+/* Profile photo: store the image in the student's private Supabase Storage folder. */
+document.getElementById('photoInput').addEventListener('change', async e => {
    const file = e.target.files[0];
    e.target.value = '';
-   if (!file) return;
-   if (!file.type.startsWith('image/')) return notify('Please choose an image file');
-   const img = new Image(), url = URL.createObjectURL(file);
-   img.onload = () => {
-       const size = 256, side = Math.min(img.width, img.height), c = document.createElement('canvas');
-       c.width = c.height = size;
-       c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
-       URL.revokeObjectURL(url);
-       try { const photo = c.toDataURL('image/jpeg', 0.85); localStorage.setItem('mab-photo-' + currentUser.id, photo); currentUser.photo = photo; renderUser(); notify('Profile photo updated in this browser'); }
-       catch { notify('Could not save photo – browser storage is full'); }
+   if (!file || !currentUser) return;
+   if (!file.type.startsWith('image/')) return notify('Please choose an image file.');
+   if (file.size > 5 * 1024 * 1024) return notify('Please choose an image smaller than 5 MB.');
+   const img = new Image(), objectUrl = URL.createObjectURL(file);
+   img.onload = async () => {
+      try {
+         const size = 256, side = Math.min(img.width, img.height), canvas = document.createElement('canvas');
+         canvas.width = canvas.height = size;
+         canvas.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+         const blob = await new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('Image conversion failed.')), 'image/jpeg', 0.85));
+         const path = currentUser.id + '/avatar.jpg';
+         const { error: uploadError } = await mabSupabase.storage.from('profile-avatars').upload(path, blob, {
+            contentType: 'image/jpeg', upsert: true
+         });
+         if (uploadError) throw uploadError;
+         const { error: profileError } = await mabSupabase.from('profiles')
+            .update({ avatar_url: path }).eq('id', currentUser.id);
+         if (profileError) throw profileError;
+         const { data: signedData, error: signedError } = await mabSupabase.storage
+            .from('profile-avatars').createSignedUrl(path, 3600);
+         if (signedError) throw signedError;
+         currentUser.avatarPath = path;
+         currentUser.photo = signedData.signedUrl;
+         localStorage.removeItem('mab-photo-' + currentUser.id);
+         renderUser();
+         notify('Profile photo saved to your account.');
+      } catch (error) {
+         console.error('Avatar upload failed:', error);
+         notify('Profile photo could not be saved: ' + error.message);
+      } finally {
+         URL.revokeObjectURL(objectUrl);
+      }
    };
-   img.onerror = () => { URL.revokeObjectURL(url); notify('Could not read that image'); };
-   img.src = url;
+   img.onerror = () => { URL.revokeObjectURL(objectUrl); notify('Could not read that image.'); };
+   img.src = objectUrl;
 });
-function removePhoto() {
-   if (!currentUser || !currentUser.photo) return;
-   localStorage.removeItem('mab-photo-' + currentUser.id);
-   currentUser.photo = null;
-   renderUser();
-   notify('Profile photo removed from this browser');
+async function removePhoto() {
+   if (!currentUser || (!currentUser.photo && !currentUser.avatarPath)) return;
+   try {
+      if (currentUser.avatarPath) {
+         const { error: storageError } = await mabSupabase.storage.from('profile-avatars').remove([currentUser.avatarPath]);
+         if (storageError) throw storageError;
+         const { error: profileError } = await mabSupabase.from('profiles')
+            .update({ avatar_url: null }).eq('id', currentUser.id);
+         if (profileError) throw profileError;
+      }
+      localStorage.removeItem('mab-photo-' + currentUser.id);
+      currentUser.avatarPath = null;
+      currentUser.photo = null;
+      renderUser();
+      notify('Profile photo removed from your account.');
+   } catch (error) {
+      console.error('Avatar removal failed:', error);
+      notify('Profile photo could not be removed: ' + error.message);
+   }
 }
 setDegree(degreeId);
 document.body.classList.add('signed-out');
