@@ -313,7 +313,15 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 </div>
 <h3 style="margin-top:24px">2. Academic information</h3>
 <div class="form-grid">
-<div class="field"><label for="pfDegree">Degree / programme</label><select id="pfDegree"></select></div>
+<div class="field"><label for="pfFaculty">College / faculty</label><select id="pfFaculty">
+<option value="">Select your college / faculty…</option>
+<option>Accounting Sciences</option><option>Agriculture and Environmental Sciences</option><option>Education</option><option>Graduate Studies</option><option>Human Sciences</option><option>Law</option><option>Science, Engineering and Technology</option><option>Economic and Management Sciences</option><option>Other / not sure</option>
+</select></div>
+<div class="field"><label for="pfDegree">Qualification / programme</label><select id="pfDegree"></select></div>
+<div class="field"><label for="pfYearOfStudy">Current year of study</label><select id="pfYearOfStudy">
+<option value="">Select year…</option><option value="1st year">1st year</option><option value="2nd year">2nd year</option><option value="3rd year">3rd year</option><option value="4th year">4th year</option><option value="5th year or later">5th year or later</option><option value="Postgraduate">Postgraduate</option><option value="Other / not sure">Other / not sure</option>
+</select></div>
+<div class="field"><label for="pfGraduationYear">Expected graduation year</label><input id="pfGraduationYear" type="number" min="2026" max="2045" step="1" placeholder="e.g. 2028"><small class="module">An estimate is fine; you can update it later.</small></div>
 <div class="field"><label for="pfRegion">Region</label><select id="pfRegion"><option value="">Select…</option><option>Eastern Cape</option><option>Free State</option><option>Gauteng</option><option>KwaZulu-Natal</option><option>Limpopo</option><option>Mpumalanga</option><option>North West</option><option>Northern Cape</option><option>Western Cape</option><option>Outside South Africa</option></select></div>
 </div>
 <h3 style="margin-top:24px">3. Study preferences</h3>
@@ -710,7 +718,7 @@ function degreeName(id) { return DEGREES.find(d => d.id === id)?.name || 'Degree
 async function getOrCreateProfile(authUser) {
    const meta = authUser.user_metadata || {};
    let { data: profile, error } = await mabSupabase.from('profiles')
-      .select('id,first_name,last_name,preferred_name,preferred_language,degree,region,bio,avatar_url,study_style,meeting_mode,is_visible')
+      .select('id,first_name,last_name,preferred_name,preferred_language,degree,faculty,year_of_study,expected_graduation_year,region,bio,avatar_url,study_style,meeting_mode,is_visible')
       .eq('id', authUser.id).maybeSingle();
    if (error) throw error;
    if (!profile) {
@@ -721,6 +729,9 @@ async function getOrCreateProfile(authUser) {
          preferred_name: meta.preferred_name || null,
          preferred_language: meta.preferred_language || 'English',
          degree: meta.degree || DEGREES[0].id,
+         faculty: meta.faculty || null,
+         year_of_study: meta.year_of_study || null,
+         expected_graduation_year: meta.expected_graduation_year ? Number(meta.expected_graduation_year) : null,
          region: meta.region || null,
          bio: meta.bio || null,
          study_style: meta.study_style || 'Group discussion',
@@ -728,7 +739,7 @@ async function getOrCreateProfile(authUser) {
          is_visible: meta.is_visible !== false
       };
       const result = await mabSupabase.from('profiles').upsert(initial, { onConflict: 'id' })
-         .select('id,first_name,last_name,preferred_name,preferred_language,degree,region,bio,avatar_url,study_style,meeting_mode,is_visible').single();
+         .select('id,first_name,last_name,preferred_name,preferred_language,degree,faculty,year_of_study,expected_graduation_year,region,bio,avatar_url,study_style,meeting_mode,is_visible').single();
       if (result.error) throw result.error;
       profile = result.data;
    }
@@ -747,6 +758,9 @@ async function startSession(authUser) {
       email: authUser.email || '',
       studentNo: meta.student_number || '',
       degree: DEGREES.some(d => d.id === profile.degree) ? profile.degree : DEGREES[0].id,
+      faculty: profile.faculty || '',
+      yearOfStudy: profile.year_of_study || '',
+      expectedGraduationYear: profile.expected_graduation_year || '',
       region: profile.region || '',
       style: profile.study_style || 'Group discussion',
       mode: profile.meeting_mode || 'Online',
@@ -841,6 +855,9 @@ async function saveUser(changes) {
       preferred_name: next.preferredName || null,
       preferred_language: next.preferredLanguage || 'English',
       degree: next.degree,
+      faculty: next.faculty || null,
+      year_of_study: next.yearOfStudy || null,
+      expected_graduation_year: next.expectedGraduationYear ? Number(next.expectedGraduationYear) : null,
       region: next.region || null,
       bio: next.bio || null,
       study_style: next.style || 'Group discussion',
@@ -852,7 +869,8 @@ async function saveUser(changes) {
    const { error: metaError } = await mabSupabase.auth.updateUser({ data: {
       first_name: next.first, last_name: next.last, student_number: next.studentNo,
       preferred_name: next.preferredName || '', preferred_language: next.preferredLanguage || 'English',
-      degree: next.degree, availability: next.availability || []
+      degree: next.degree, faculty: next.faculty || '', year_of_study: next.yearOfStudy || '',
+      expected_graduation_year: next.expectedGraduationYear || '', availability: next.availability || []
    }});
    if (metaError) throw metaError;
    currentUser = next;
@@ -866,14 +884,16 @@ function renderUser() {
    document.getElementById('topAvatar').innerHTML = avatarHtml(u);
    document.getElementById('profileAvatar').innerHTML = avatarHtml(u);
    document.getElementById('profileName').textContent = u.preferredName || (u.first + ' ' + u.last);
-   document.getElementById('profileMeta').textContent = degreeName(u.degree) + (u.region ? ' • ' + u.region : '');
+   const academicMeta = [u.faculty, degreeName(u.degree), u.yearOfStudy, u.region].filter(Boolean);
+   document.getElementById('profileMeta').textContent = academicMeta.join(' • ');
 }
 function fillProfileForm() {
    if (!currentUser) return;
    const u = currentUser, set = (id, v) => document.getElementById(id).value = v ?? '';
    set('pfPreferred', u.preferredName); set('pfLanguage', u.preferredLanguage || 'English');
    set('pfFirst', u.first); set('pfLast', u.last); set('pfEmail', u.email); set('pfStudent', u.studentNo);
-   set('pfDegree', u.degree); set('pfRegion', u.region); set('pfStyle', u.style || 'Group discussion');
+   set('pfFaculty', u.faculty); set('pfDegree', u.degree); set('pfYearOfStudy', u.yearOfStudy);
+   set('pfGraduationYear', u.expectedGraduationYear); set('pfRegion', u.region); set('pfStyle', u.style || 'Group discussion');
    set('pfMode', u.mode || 'Online'); set('pfBio', u.bio);
    document.querySelectorAll('#pfAvail input').forEach(c => c.checked = (u.availability || []).includes(c.value));
    document.getElementById('pfVisible').checked = u.visible !== false;
@@ -890,9 +910,11 @@ document.getElementById('profileForm').addEventListener('submit', async e => {
    const v = id => document.getElementById(id).value.trim(), err = document.getElementById('profileError');
    if (!v('pfFirst') || !v('pfLast')) return err.textContent = 'First and last names are required.';
    if (v('pfStudent') && !/^\d{6,10}$/.test(v('pfStudent'))) return err.textContent = 'Student number must be 6–10 digits.';
+   const gradYear = v('pfGraduationYear');
+   if (gradYear && (!/^\d{4}$/.test(gradYear) || Number(gradYear) < 2026 || Number(gradYear) > 2045)) return err.textContent = 'Enter an expected graduation year between 2026 and 2045.';
    err.textContent = 'Saving profile…';
    try {
-      await saveUser({ preferredName: v('pfPreferred'), preferredLanguage: v('pfLanguage'), first: v('pfFirst'), last: v('pfLast'), studentNo: v('pfStudent'), degree: v('pfDegree'), region: v('pfRegion'),
+      await saveUser({ preferredName: v('pfPreferred'), preferredLanguage: v('pfLanguage'), first: v('pfFirst'), last: v('pfLast'), studentNo: v('pfStudent'), faculty: v('pfFaculty'), degree: v('pfDegree'), yearOfStudy: v('pfYearOfStudy'), expectedGraduationYear: gradYear, region: v('pfRegion'),
          style: v('pfStyle'), mode: v('pfMode'), bio: v('pfBio'), visible: document.getElementById('pfVisible').checked,
          availability: [...document.querySelectorAll('#pfAvail input:checked')].map(c => c.value) });
       await saveSelectedProfileModules();
