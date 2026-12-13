@@ -1,6 +1,9 @@
 {
+  "type": "module",
   "private": true,
   "dependencies": {
-    "@vercel/edge": "^0.1.2"
+    "@vercel/functions": "4.0.0"
   }
 }
+
+
