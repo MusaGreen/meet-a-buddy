@@ -195,8 +195,8 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 </section>
 <!-- BUDDIES -->
 <section id="buddies" class="view">
-  <div class="section-title"><div><h2>Find a study buddy</h2><p>Student matches will appear here once matching is connected to verified profile and module data.</p></div></div>
-  <div class="panel"><div class="empty">No study-buddy matches to show yet.</div></div>
+  <div class="section-title"><div><h2>Find a study buddy</h2><p>Students are matched using shared modules and study preferences.</p></div><button class="btn secondary small" type="button" onclick="loadBuddies()">Refresh matches</button></div>
+  <div id="buddyGrid" class="grid"><div class="empty">Sign in and add modules to your profile to see study buddies.</div></div>
 </section>
 <!-- GROUPS -->
 <section id="groups" class="view">
@@ -229,13 +229,13 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 </div>
 <div class="flow">
 <div class="flow-step"><b>1. Select file</b><small>PDF, DOCX, PPTX, MP4</small></div>
-<div class="arrow">›</div>
+<div class="arrow">â€º</div>
 <div class="flow-step"><b>2. Add details</b><small>Module, topic, owner</small></div>
-<div class="arrow">›</div>
+<div class="arrow">â€º</div>
 <div class="flow-step"><b>3. Confirm rights</b><small>Consent and source</small></div>
-<div class="arrow">›</div>
+<div class="arrow">â€º</div>
 <div class="flow-step"><b>4. Moderate</b><small>Review and approve</small></div>
-<div class="arrow">›</div>
+<div class="arrow">â€º</div>
 <div class="flow-step"><b>5. Publish</b><small>Visible in library</small></div>
 </div>
 <div class="panel">
@@ -243,7 +243,7 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 <div>
 <div class="uploader" id="dropzone">
 <b>Drop files here or click to browse</b>
-<p class="module">Supabase upload • maximum 50 MB per file</p>
+<p class="module">Supabase upload â€¢ maximum 50 MB per file</p>
 <input id="fileInput" type="file" multiple hidden accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.mp4,.mov">
 </div>
 <div class="upload-list" id="uploadList"></div>
@@ -251,7 +251,7 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 <div>
 <div class="field"><label>Content title</label><input id="contentTitle" placeholder="Enter a title for your resource"></div>
 <div class="form-grid" style="margin-top:14px">
-<div class="field"><label>Module</label><select id="uploadModule"><option value="">Loading modules…</option></select></div>
+<div class="field"><label>Module</label><select id="uploadModule"><option value="">Loading modulesâ€¦</option></select></div>
 <div class="field"><label>Content type</label><select><option>Video</option><option>Study summary</option><option>Practice questions</option><option>Presentation</option></select></div>
 </div>
 <div class="field" style="margin-top:14px"><label>Description</label><textarea placeholder="What will students learn from this resource?"></textarea></div>
@@ -271,7 +271,7 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 <div><h2>Moderation queue</h2><p>Pending student resources are visible to authorised moderators only.</p></div>
 <button class="btn secondary small" onclick="loadModerationQueue()">Refresh queue</button>
 </div>
-<div id="moderationNotice" class="panel" style="margin-bottom:16px">Checking moderator permissions…</div>
+<div id="moderationNotice" class="panel" style="margin-bottom:16px">Checking moderator permissionsâ€¦</div>
 <div class="grid" id="moderationQueue"></div>
 <div class="panel" style="margin-top:18px">
 <h3>Review checklist</h3>
@@ -314,15 +314,15 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 <h3 style="margin-top:24px">2. Academic information</h3>
 <div class="form-grid">
 <div class="field"><label for="pfFaculty">College / faculty</label><select id="pfFaculty">
-<option value="">Select your college / faculty…</option>
+<option value="">Select your college / facultyâ€¦</option>
 <option>Accounting Sciences</option><option>Agriculture and Environmental Sciences</option><option>Education</option><option>Graduate Studies</option><option>Human Sciences</option><option>Law</option><option>Science, Engineering and Technology</option><option>Economic and Management Sciences</option><option>Other / not sure</option>
 </select></div>
 <div class="field"><label for="pfDegree">Qualification / programme</label><select id="pfDegree"></select></div>
 <div class="field"><label for="pfYearOfStudy">Current year of study</label><select id="pfYearOfStudy">
-<option value="">Select year…</option><option value="1st year">1st year</option><option value="2nd year">2nd year</option><option value="3rd year">3rd year</option><option value="4th year">4th year</option><option value="5th year or later">5th year or later</option><option value="Postgraduate">Postgraduate</option><option value="Other / not sure">Other / not sure</option>
+<option value="">Select yearâ€¦</option><option value="1st year">1st year</option><option value="2nd year">2nd year</option><option value="3rd year">3rd year</option><option value="4th year">4th year</option><option value="5th year or later">5th year or later</option><option value="Postgraduate">Postgraduate</option><option value="Other / not sure">Other / not sure</option>
 </select></div>
 <div class="field"><label for="pfGraduationYear">Expected graduation year</label><input id="pfGraduationYear" type="number" min="2026" max="2045" step="1" placeholder="e.g. 2028"><small class="module">An estimate is fine; you can update it later.</small></div>
-<div class="field"><label for="pfRegion">Region</label><select id="pfRegion"><option value="">Select…</option><option>Eastern Cape</option><option>Free State</option><option>Gauteng</option><option>KwaZulu-Natal</option><option>Limpopo</option><option>Mpumalanga</option><option>North West</option><option>Northern Cape</option><option>Western Cape</option><option>Outside South Africa</option></select></div>
+<div class="field"><label for="pfRegion">Region</label><select id="pfRegion"><option value="">Selectâ€¦</option><option>Eastern Cape</option><option>Free State</option><option>Gauteng</option><option>KwaZulu-Natal</option><option>Limpopo</option><option>Mpumalanga</option><option>North West</option><option>Northern Cape</option><option>Western Cape</option><option>Outside South Africa</option></select></div>
 </div>
 <h3 style="margin-top:24px">3. Study preferences</h3>
 <div class="field"><label>When are you generally available?</label>
@@ -338,7 +338,7 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 </div>
 <h3 style="margin-top:24px">4. My modules</h3>
 <p class="module">Choose the modules you are currently studying. These selections will be saved to your student profile.</p>
-<div class="field"><label for="pfModuleSelect">Add a module</label><select id="pfModuleSelect"><option value="">Loading modules…</option></select></div>
+<div class="field"><label for="pfModuleSelect">Add a module</label><select id="pfModuleSelect"><option value="">Loading modulesâ€¦</option></select></div>
 <button class="btn secondary small" type="button" id="addProfileModule" style="margin-top:10px">Add selected module</button>
 <div id="pfSelectedModules" class="chips" style="margin-top:12px"></div>
 <div class="auth-error" id="moduleError"></div>
@@ -387,7 +387,7 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 </nav>
 </div>
 <div class="toast" id="toast"></div>
-<div class="modal" id="videoModal"><div class="modal-card"><button class="close" onclick="closeVideo()">×</button><h2 style="color:var(--navy)">Video resources</h2><p>Video playback will be enabled when the video feature is connected.</p></div></div>
+<div class="modal" id="videoModal"><div class="modal-card"><button class="close" onclick="closeVideo()">Ã—</button><h2 style="color:var(--navy)">Video resources</h2><p>Video playback will be enabled when the video feature is connected.</p></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
@@ -425,19 +425,47 @@ function setDegree(id) {
    degreeId = id;
    localStorage.setItem('mab-degree', id);
    document.querySelectorAll('.degree-select').forEach(s => s.value = id);
-   drawBuddies();
+   void loadBuddies();
    drawResources();
 }
-function drawBuddies() {
-   document.getElementById('buddyGrid').innerHTML = '<div class=\"empty\">No study-buddy matches to show yet. Matching will use real student profiles and module selections when connected.</div>';
+function drawBuddies(matches = []) {
+   const host = document.getElementById('buddyGrid');
+   if (!host) return;
+   if (!matches.length) {
+      host.innerHTML = '<div class="empty">No matches yet. Add modules to your profile and make sure buddy suggestions are enabled.</div>';
+      return;
+   }
+   host.innerHTML = matches.map(match => {
+      const name = match.preferred_name || [match.first_name, match.last_name].filter(Boolean).join(' ') || 'Meet-A-Buddy student';
+      const details = [match.faculty, match.degree ? degreeName(match.degree) : '', match.year_of_study, match.region].filter(Boolean).map(esc).join(' Â· ');
+      const modules = (match.shared_modules || []).map(esc).join(', ');
+      const times = (match.common_availability || []).map(esc).join(', ');
+      return `<article class="card"><span class="tag">${match.is_verified ? 'VERIFIED PROFILE' : 'STUDY BUDDY'}</span><h3>${esc(name)}</h3>${details ? `<p>${details}</p>` : ''}${match.bio ? `<p class="module">${esc(match.bio)}</p>` : ''}<p><strong>Shared modules:</strong> ${modules}</p><p><strong>Study style:</strong> ${esc(match.study_style || 'Not specified')}</p><p><strong>Meeting preference:</strong> ${esc(match.meeting_mode || 'Not specified')}</p>${times ? `<p><strong>Available at the same times:</strong> ${times}</p>` : ''}</article>`;
+   }).join('');
+}
+async function loadBuddies() {
+   const host = document.getElementById('buddyGrid');
+   if (!host) return;
+   if (!currentUser) {
+      host.innerHTML = '<div class="empty">Sign in and add modules to your profile to see study buddies.</div>';
+      return;
+   }
+   host.innerHTML = '<div class="empty">Finding students who share your modulesâ€¦</div>';
+   const { data, error } = await mabSupabase.rpc('find_study_buddies');
+   if (error) {
+      console.error('Could not load study buddies:', error);
+      host.innerHTML = '<div class="empty">Study buddy matches could not be loaded. Please try again.</div>';
+      return;
+   }
+   drawBuddies(data || []);
 }
 let currentFilter = 'all', storedItems = [], moderationItems = [];
 let availableProfileModules = [], selectedProfileModules = [];
 async function loadModuleOptions() {
    const select = document.getElementById('uploadModule');
    const profileSelect = document.getElementById('pfModuleSelect');
-   if (select) select.innerHTML = '<option value="">Loading modules…</option>';
-   if (profileSelect) profileSelect.innerHTML = '<option value="">Loading modules…</option>';
+   if (select) select.innerHTML = '<option value="">Loading modulesâ€¦</option>';
+   if (profileSelect) profileSelect.innerHTML = '<option value="">Loading modulesâ€¦</option>';
    const { data, error } = await mabSupabase.from('modules').select('id,module_code,module_name').order('module_code');
    if (error) {
       if (select) select.innerHTML = '<option value="">Modules unavailable</option>';
@@ -446,8 +474,8 @@ async function loadModuleOptions() {
       return;
    }
    availableProfileModules = data || [];
-   const options = '<option value="">Select a module</option>' + availableProfileModules.map(m => `<option value="${esc(m.id)}">${esc(m.module_code)}${m.module_name ? ' — ' + esc(m.module_name) : ''}</option>`).join('');
-   if (select) select.innerHTML = '<option value="">Select a module</option>' + availableProfileModules.map(m => `<option value="${esc(m.module_code)}">${esc(m.module_code)}${m.module_name ? ' — ' + esc(m.module_name) : ''}</option>`).join('');
+   const options = '<option value="">Select a module</option>' + availableProfileModules.map(m => `<option value="${esc(m.id)}">${esc(m.module_code)}${m.module_name ? ' â€” ' + esc(m.module_name) : ''}</option>`).join('');
+   if (select) select.innerHTML = '<option value="">Select a module</option>' + availableProfileModules.map(m => `<option value="${esc(m.module_code)}">${esc(m.module_code)}${m.module_name ? ' â€” ' + esc(m.module_name) : ''}</option>`).join('');
    if (profileSelect) profileSelect.innerHTML = availableProfileModules.length ? options : '<option value="">No modules have been added yet</option>';
 }
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -457,10 +485,10 @@ function drawResources(filter = currentFilter) {
       filter === 'all' || filter === r.status || filter === r.kind
    )).map(r => {
       const own = r.uploadedBy === currentUser?.id;
-      const label = r.status === 'approved' ? 'APPROVED' : (own ? 'YOUR SUBMISSION • ' + String(r.status).toUpperCase() : String(r.status).toUpperCase());
+      const label = r.status === 'approved' ? 'APPROVED' : (own ? 'YOUR SUBMISSION â€¢ ' + String(r.status).toUpperCase() : String(r.status).toUpperCase());
       const tagClass = r.status === 'approved' ? 'green' : 'amber';
       const removeButton = own ? ` <button class="btn secondary small" onclick="deleteStored('${esc(r.id)}')">Delete</button>` : '';
-      return `<div class="card resource"><span class="tag ${tagClass}">${label}</span><h3>${esc(r.title)}</h3><p>${esc(r.moduleCode)} • ${esc(r.ctype)} • ${(r.size/1024/1024).toFixed(1)} MB</p>${r.desc?`<p class="module">${esc(r.desc)}</p>`:''}<button class="btn secondary small" onclick="openStored('${esc(r.id)}')">${r.kind==='video'?'Watch':'Open'}</button>${removeButton}</div>`;
+      return `<div class="card resource"><span class="tag ${tagClass}">${label}</span><h3>${esc(r.title)}</h3><p>${esc(r.moduleCode)} â€¢ ${esc(r.ctype)} â€¢ ${(r.size/1024/1024).toFixed(1)} MB</p>${r.desc?`<p class="module">${esc(r.desc)}</p>`:''}<button class="btn secondary small" onclick="openStored('${esc(r.id)}')">${r.kind==='video'?'Watch':'Open'}</button>${removeButton}</div>`;
    });
    const all = uploaded;
    document.getElementById('resourceGrid').innerHTML = all.length ? all.join('') : emptyMsg('resources');
@@ -496,7 +524,7 @@ async function loadModerationQueue() {
    const notice = document.getElementById('moderationNotice');
    const queue = document.getElementById('moderationQueue');
    if (!currentUser) { notice.textContent = 'Please log in to continue.'; queue.innerHTML = ''; return; }
-   notice.textContent = 'Checking moderator permissions…';
+   notice.textContent = 'Checking moderator permissionsâ€¦';
    queue.innerHTML = '';
    try {
       const { data: allowed, error: roleError } = await mabSupabase.rpc('is_moderator');
@@ -524,7 +552,7 @@ async function loadModerationQueue() {
          const code = moduleCodes.get(r.module_id) || 'Unknown module';
          const size = (Number(r.file_size || 0)/1024/1024).toFixed(1);
          const date = r.created_at ? new Date(r.created_at).toLocaleString() : 'Date unavailable';
-         return `<div class="card"><span class="tag amber">PENDING REVIEW</span><h3>${esc(r.title)}</h3><p>${esc(code)} • ${esc(r.file_type || 'File')} • ${size} MB</p><p class="module">Uploader ID: ${esc(r.uploaded_by)}<br>Submitted: ${esc(date)}</p><p>${esc(r.description || '')}</p><button class="btn secondary small" onclick="reviewResource('${esc(r.id)}')">Open for review</button> <button class="btn primary small" onclick="moderateResource('${esc(r.id)}','approved')">Approve</button> <button class="btn secondary small" onclick="moderateResource('${esc(r.id)}','rejected')">Reject</button></div>`;
+         return `<div class="card"><span class="tag amber">PENDING REVIEW</span><h3>${esc(r.title)}</h3><p>${esc(code)} â€¢ ${esc(r.file_type || 'File')} â€¢ ${size} MB</p><p class="module">Uploader ID: ${esc(r.uploaded_by)}<br>Submitted: ${esc(date)}</p><p>${esc(r.description || '')}</p><button class="btn secondary small" onclick="reviewResource('${esc(r.id)}')">Open for review</button> <button class="btn primary small" onclick="moderateResource('${esc(r.id)}','approved')">Approve</button> <button class="btn secondary small" onclick="moderateResource('${esc(r.id)}','rejected')">Reject</button></div>`;
       }).join('');
    } catch (error) {
       console.error('Moderation queue error:', error);
@@ -648,7 +676,7 @@ async function submitContent() {
             cacheControl: '3600', upsert: false, contentType: f.type || 'application/octet-stream'
          });
          if (uploadError) throw uploadError;
-         const resourceTitle = pendingFiles.length > 1 ? (title ? title + ' – ' : '') + f.name : (title || f.name);
+         const resourceTitle = pendingFiles.length > 1 ? (title ? title + ' â€“ ' : '') + f.name : (title || f.name);
          const { data: inserted, error: insertError } = await mabSupabase.from('resources').insert({
             title: resourceTitle,
             description: desc,
@@ -727,7 +755,7 @@ function degreeName(id) { return DEGREES.find(d => d.id === id)?.name || 'Degree
 async function getOrCreateProfile(authUser) {
    const meta = authUser.user_metadata || {};
    let { data: profile, error } = await mabSupabase.from('profiles')
-      .select('id,first_name,last_name,preferred_name,preferred_language,degree,faculty,year_of_study,expected_graduation_year,region,bio,avatar_url,study_style,meeting_mode,is_visible')
+      .select('id,first_name,last_name,preferred_name,preferred_language,degree,faculty,year_of_study,expected_graduation_year,region,bio,avatar_url,study_style,meeting_mode,availability,is_visible')
       .eq('id', authUser.id).maybeSingle();
    if (error) throw error;
    if (!profile) {
@@ -745,10 +773,11 @@ async function getOrCreateProfile(authUser) {
          bio: meta.bio || null,
          study_style: meta.study_style || 'Group discussion',
          meeting_mode: meta.meeting_mode || 'Online',
+         availability: Array.isArray(meta.availability) ? meta.availability : [],
          is_visible: meta.is_visible !== false
       };
       const result = await mabSupabase.from('profiles').upsert(initial, { onConflict: 'id' })
-         .select('id,first_name,last_name,preferred_name,preferred_language,degree,faculty,year_of_study,expected_graduation_year,region,bio,avatar_url,study_style,meeting_mode,is_visible').single();
+         .select('id,first_name,last_name,preferred_name,preferred_language,degree,faculty,year_of_study,expected_graduation_year,region,bio,avatar_url,study_style,meeting_mode,availability,is_visible').single();
       if (result.error) throw result.error;
       profile = result.data;
    }
@@ -775,7 +804,7 @@ async function startSession(authUser) {
       mode: profile.meeting_mode || 'Online',
       bio: profile.bio || '',
       visible: profile.is_visible !== false,
-      availability: Array.isArray(meta.availability) ? meta.availability : [],
+      availability: Array.isArray(profile.availability) ? profile.availability : (Array.isArray(meta.availability) ? meta.availability : []),
       avatarPath: profile.avatar_url || null,
       photo: null
    };
@@ -793,6 +822,7 @@ async function startSession(authUser) {
    renderUser();
    setDegree(currentUser.degree);
    await loadModuleOptions();
+   await loadBuddies();
    showView('dashboard');
    await loadStored();
 }
@@ -810,11 +840,11 @@ document.getElementById('signupForm').addEventListener('submit', async e => {
    const email = v('suEmail').toLowerCase(), password = document.getElementById('suPassword').value;
    if (!v('suFirst') || !v('suLast') || !email || !v('suStudent')) return err.textContent = 'Please fill in all fields.';
    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err.textContent = 'Enter a valid email address.';
-   if (!/^\d{6,10}$/.test(v('suStudent'))) return err.textContent = 'Student number must be 6–10 digits.';
+   if (!/^\d{6,10}$/.test(v('suStudent'))) return err.textContent = 'Student number must be 6â€“10 digits.';
    if (password.length < 8) return err.textContent = 'Password must be at least 8 characters.';
    if (password !== document.getElementById('suConfirm').value) return err.textContent = 'Passwords do not match.';
    if (!document.getElementById('suTerms').checked) return err.textContent = 'Please accept the community rules.';
-   err.textContent = 'Creating your account…';
+   err.textContent = 'Creating your accountâ€¦';
    const metadata = { first_name: v('suFirst'), last_name: v('suLast'), student_number: v('suStudent'), degree: v('suDegree'), availability: [] };
    const { data, error } = await mabSupabase.auth.signUp({
       email, password,
@@ -834,7 +864,7 @@ document.getElementById('loginForm').addEventListener('submit', async e => {
    const email = document.getElementById('loginEmail').value.trim().toLowerCase();
    const password = document.getElementById('loginPassword').value;
    const err = document.getElementById('loginError');
-   err.textContent = 'Signing in…';
+   err.textContent = 'Signing inâ€¦';
    const { data, error } = await mabSupabase.auth.signInWithPassword({ email, password });
    if (error) { err.textContent = error.message; return; }
    try { await startSession(data.user); notify('Welcome back, ' + currentUser.first); }
@@ -865,6 +895,7 @@ async function saveUser(changes) {
       bio: next.bio || null,
       study_style: next.style || 'Group discussion',
       meeting_mode: next.mode || 'Online',
+      availability: next.availability || [],
       is_visible: next.visible !== false
    };
    const { error } = await mabSupabase.from('profiles').upsert(profileUpdate, { onConflict: 'id' });
@@ -888,7 +919,7 @@ function renderUser() {
    document.getElementById('profileAvatar').innerHTML = avatarHtml(u);
    document.getElementById('profileName').textContent = u.preferredName || (u.first + ' ' + u.last);
    const academicMeta = [u.faculty, degreeName(u.degree), u.yearOfStudy, u.region].filter(Boolean);
-   document.getElementById('profileMeta').textContent = academicMeta.join(' • ');
+   document.getElementById('profileMeta').textContent = academicMeta.join(' â€¢ ');
 }
 function fillProfileForm() {
    if (!currentUser) return;
@@ -912,10 +943,10 @@ document.getElementById('profileForm').addEventListener('submit', async e => {
    e.preventDefault();
    const v = id => document.getElementById(id).value.trim(), err = document.getElementById('profileError');
    if (!v('pfFirst') || !v('pfLast')) return err.textContent = 'First and last names are required.';
-   if (v('pfStudent') && !/^\d{6,10}$/.test(v('pfStudent'))) return err.textContent = 'Student number must be 6–10 digits.';
+   if (v('pfStudent') && !/^\d{6,10}$/.test(v('pfStudent'))) return err.textContent = 'Student number must be 6â€“10 digits.';
    const gradYear = v('pfGraduationYear');
    if (gradYear && (!/^\d{4}$/.test(gradYear) || Number(gradYear) < 2026 || Number(gradYear) > 2045)) return err.textContent = 'Enter an expected graduation year between 2026 and 2045.';
-   err.textContent = 'Saving profile…';
+   err.textContent = 'Saving profileâ€¦';
    try {
       await saveUser({ preferredName: v('pfPreferred'), preferredLanguage: v('pfLanguage'), first: v('pfFirst'), last: v('pfLast'), studentNo: v('pfStudent'), faculty: v('pfFaculty'), degree: v('pfDegree'), yearOfStudy: v('pfYearOfStudy'), expectedGraduationYear: gradYear, region: v('pfRegion'),
          style: v('pfStyle'), mode: v('pfMode'), bio: v('pfBio'), visible: document.getElementById('pfVisible').checked,
@@ -929,7 +960,7 @@ document.getElementById('profileForm').addEventListener('submit', async e => {
 async function loadSelectedProfileModules() {
    if (!currentUser) return;
    const host = document.getElementById('pfSelectedModules');
-   host.innerHTML = '<span class="module">Loading your modules…</span>';
+   host.innerHTML = '<span class="module">Loading your modulesâ€¦</span>';
    const { data, error } = await mabSupabase.from('student_modules').select('module_id').eq('student_id', currentUser.id);
    if (error) {
       host.innerHTML = '<span class="module">Could not load your modules.</span>';
@@ -942,7 +973,7 @@ async function loadSelectedProfileModules() {
 function renderSelectedProfileModules() {
    const host = document.getElementById('pfSelectedModules');
    const chosen = availableProfileModules.filter(m => selectedProfileModules.includes(m.id));
-   host.innerHTML = chosen.length ? chosen.map(m => `<span class="tag">${esc(m.module_code)} <button type="button" aria-label="Remove ${esc(m.module_code)}" onclick="removeProfileModule('${esc(m.id)}')" style="border:0;background:none;color:inherit;font-weight:700;padding:0 0 0 5px">×</button></span>`).join('') : '<span class="module">No modules selected yet.</span>';
+   host.innerHTML = chosen.length ? chosen.map(m => `<span class="tag">${esc(m.module_code)} <button type="button" aria-label="Remove ${esc(m.module_code)}" onclick="removeProfileModule('${esc(m.id)}')" style="border:0;background:none;color:inherit;font-weight:700;padding:0 0 0 5px">Ã—</button></span>`).join('') : '<span class="module">No modules selected yet.</span>';
 }
 function removeProfileModule(id) {
    selectedProfileModules = selectedProfileModules.filter(value => value !== id);
@@ -978,7 +1009,7 @@ document.getElementById('passwordForm').addEventListener('submit', async e => {
    const val = id => document.getElementById(id).value, err = document.getElementById('passwordError');
    if (val('pwNew').length < 8) return err.textContent = 'New password must be at least 8 characters.';
    if (val('pwNew') !== val('pwConfirm')) return err.textContent = 'New passwords do not match.';
-   err.textContent = 'Verifying current password…';
+   err.textContent = 'Verifying current passwordâ€¦';
    const { error: verifyError } = await mabSupabase.auth.signInWithPassword({ email: currentUser.email, password: val('pwCurrent') });
    if (verifyError) return err.textContent = 'Current password is incorrect.';
    const { error } = await mabSupabase.auth.updateUser({ password: val('pwNew') });
