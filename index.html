@@ -71,6 +71,17 @@
     });
   </script>
   <script>
+    (async function initializeMeetABuddyAuth() {
+    if (!window.supabase?.createClient) {
+      await new Promise((resolve, reject) => {
+        const backupScript = document.createElement('script');
+        backupScript.src = 'https://unpkg.com/@supabase/supabase-js@2';
+        backupScript.onload = resolve;
+        backupScript.onerror = () => reject(new Error('Authentication library failed to load.'));
+        document.head.appendChild(backupScript);
+      });
+    }
+    if (!window.supabase?.createClient) throw new Error('Authentication library is unavailable.');
     const SUPABASE_URL = 'https://wsepbcyzwwhhfmmsjsat.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_CjIFZ8sQSz_RESlZSBSKYQ_ayQR1B_f';
     const APP_URL = 'https://meet-a-buddy.vercel.app';
@@ -135,6 +146,13 @@
       $('notice').hidden = false;
     });
     window.mabAuthReady = true;
+    })().catch(error => {
+      console.error('Meet-A-Buddy authentication could not initialize:', error);
+      const loginError = document.getElementById('loginError');
+      const signupError = document.getElementById('signupError');
+      if (loginError) loginError.textContent = 'Sign-in is temporarily unavailable. Refresh the page and try again.';
+      if (signupError) signupError.textContent = 'Sign-up is temporarily unavailable. Refresh the page and try again.';
+    });
   </script>
 </body>
 </html>
