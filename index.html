@@ -90,16 +90,74 @@
       const { data } = await supabase.auth.getSession();
       if (data.session) { setSessionCookie(data.session); goToApp(); }
     })();
+    const loginButton = $('loginForm').querySelector('button[type="submit"]');
+    const loginError = $('loginError');
+
+    function setLoginBusy(isBusy) {
+      loginButton.disabled = isBusy;
+      loginButton.textContent = isBusy ? 'Signing in…' : 'Log in';
+      $('loginEmail').readOnly = isBusy;
+      $('loginPassword').readOnly = isBusy;
+    }
+
+    function loginErrorMessage(error) {
+      const message = String(error?.message || '').toLowerCase();
+      if (message.includes('invalid login credentials')) {
+        return 'The email or password is incorrect. Check your details and try again.';
+      }
+      if (message.includes('email not confirmed')) {
+        return 'Please confirm your email address before logging in.';
+      }
+      if (message.includes('too many requests') || message.includes('rate limit')) {
+        return 'There have been too many attempts. Please wait a little before trying again.';
+      }
+      if (message.includes('fetch') || message.includes('network')) {
+        return 'We could not reach the sign-in service. Check your internet connection and try again.';
+      }
+      return 'We could not sign you in. Please check your details and try again.';
+    }
+
     $('loginForm').addEventListener('submit', async event => {
       event.preventDefault();
-      $('loginError').textContent = 'Signing in…';
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: $('loginEmail').value.trim().toLowerCase(),
-        password: $('loginPassword').value
+      loginError.textContent = '';
+
+      const email = $('loginEmail').value.trim().toLowerCase();
+      const password = $('loginPassword').value;
+
+      if (!email || !password) {
+        loginError.textContent = 'Enter both your email address and password.';
+        return;
+      }
+
+      setLoginBusy(true);
+      loginError.textContent = 'Signing in…';
+
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+
+        if (error) {
+          loginError.textContent = loginErrorMessage(error);
+          return;
+        }
+
+        if (!data.session) {
+          loginError.textContent = 'Sign-in did not create a session. Please try again.';
+          return;
+        }
+
+        setSessionCookie(data.session);
+        goToApp();
+      } catch (error) {
+        loginError.textContent = loginErrorMessage(error);
+      } finally {
+        setLoginBusy(false);
+      }
+    });
+
+    ['loginEmail', 'loginPassword'].forEach(id => {
+      $(id).addEventListener('input', () => {
+        if (loginError.textContent !== 'Signing in…') loginError.textContent = '';
       });
-      if (error) { $('loginError').textContent = error.message; return; }
-      setSessionCookie(data.session);
-      goToApp();
     });
     $('signupForm').addEventListener('submit', async event => {
       event.preventDefault();
