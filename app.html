@@ -203,8 +203,17 @@ body.auth-loading .session-loading{display:grid}
 </section>
 <!-- BUDDIES -->
 <section id="buddies" class="view">
-  <div class="section-title"><div><h2>Find a study buddy</h2><p>Student matches will appear here once matching is connected to verified profile and module data.</p></div></div>
-  <div class="panel"><div class="empty">No study-buddy matches to show yet.</div></div>
+  <div class="section-title">
+    <div><h2>Find a study buddy</h2><p>Connect with students who are studying at least one of the same modules.</p></div>
+    <button class="btn secondary small" type="button" onclick="loadBuddyMatches()">Refresh matches</button>
+  </div>
+  <div class="panel" style="margin-bottom:18px">
+    <div class="row space" style="flex-wrap:wrap">
+      <div><strong>How matching works</strong><p class="module" style="margin:5px 0 0">Matches are ranked by the number of modules you share. Only students who have chosen to show their profile are included.</p></div>
+      <button class="btn secondary small" type="button" data-view="profile">Manage my modules</button>
+    </div>
+  </div>
+  <div id="buddyGrid" class="grid" aria-live="polite"><div class="empty">Loading study-buddy matches…</div></div>
 </section>
 <!-- GROUPS -->
 <section id="groups" class="view">
@@ -436,10 +445,62 @@ function setDegree(id) {
    drawBuddies();
    drawResources();
 }
+let buddyMatches = [];
+let buddyLoadRequest = 0;
 function drawBuddies() {
    const buddyGrid = document.getElementById('buddyGrid');
    if (!buddyGrid) return;
-   buddyGrid.innerHTML = '<div class=\"empty\">No study-buddy matches to show yet. Matching will use real student profiles and module selections when connected.</div>';
+   if (!buddyMatches.length) {
+      buddyGrid.innerHTML = '<div class="empty">No study-buddy matches to show yet. Add your current modules to your profile, and check again when other students have selected the same modules.</div>';
+      return;
+   }
+   buddyGrid.innerHTML = buddyMatches.map(match => {
+      const modules = Array.isArray(match.shared_module_codes) ? match.shared_module_codes : [];
+      const meta = [match.faculty, match.degree, match.year_of_study, match.region].filter(Boolean);
+      const preferences = [match.study_style, match.meeting_mode].filter(Boolean);
+      return `<article class="card">
+         <div class="row space">
+           <div class="avatar">${esc((match.display_name || 'S').trim().charAt(0).toUpperCase())}</div>
+           <span class="tag green">${Number(match.shared_module_count) || modules.length} shared ${modules.length === 1 ? 'module' : 'modules'}</span>
+         </div>
+         <h3>${esc(match.display_name || 'Student')}</h3>
+         <p class="module">${esc(meta.join(' • ') || 'UNISA student')}</p>
+         ${match.bio ? `<p>${esc(match.bio)}</p>` : ''}
+         <div class="chips" style="margin-top:12px">${modules.map(code => `<span class="tag">${esc(code)}</span>`).join('')}</div>
+         ${preferences.length ? `<p class="module" style="margin-top:12px">${esc(preferences.join(' • '))}</p>` : ''}
+      </article>`;
+   }).join('');
+}
+async function loadBuddyMatches() {
+   const host = document.getElementById('buddyGrid');
+   if (!host || !currentUser) return;
+   const requestId = ++buddyLoadRequest;
+   host.innerHTML = '<div class="empty">Finding students who share your modules…</div>';
+   const { data, error } = await mabSupabase.rpc('get_buddy_matches');
+   if (requestId !== buddyLoadRequest) return;
+   if (error) {
+      console.error('Could not load buddy matches:', error);
+      host.innerHTML = '<div class="empty">Study-buddy matches could not be loaded. Please refresh and try again.</div>';
+      return;
+   }
+   buddyMatches = data || [];
+   if (!buddyMatches.length) {
+      const { data: ownModules, error: moduleError } = await mabSupabase
+         .from('student_modules')
+         .select('module_id')
+         .eq('student_id', currentUser.id);
+      if (requestId !== buddyLoadRequest) return;
+      if (moduleError) {
+         console.error('Could not check your module selections:', moduleError);
+         host.innerHTML = '<div class="empty">Your module selections could not be checked. Please try again.</div>';
+         return;
+      }
+      if (!ownModules?.length) {
+         host.innerHTML = '<div class="empty">You have not added any modules yet. Add your current modules to your profile to start finding study buddies.<br><br><button class="btn primary small" type="button" data-view="profile">Add my modules</button></div>';
+         return;
+      }
+   }
+   drawBuddies();
 }
 let currentFilter = 'all', storedItems = [], moderationItems = [];
 let availableProfileModules = [], selectedProfileModules = [];
@@ -583,6 +644,7 @@ function showView(id) {
    document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === id));
    if (id === 'moderation' && currentUser) loadModerationQueue();
    if (id === 'resources' && currentUser) loadStored().catch(e => notify('Could not refresh resources: ' + e.message));
+   if (id === 'buddies' && currentUser) loadBuddyMatches();
    window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function notify(msg) {
