@@ -63,7 +63,7 @@
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_CjIFZ8sQSz_RESlZSBSKYQ_ayQR1B_f';
     const APP_URL = 'https://meet-a-buddy.vercel.app';
     const COOKIE_NAME = 'mab-access-token';
-    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
     const $ = id => document.getElementById(id);
     function setSessionCookie(session) {
       if (session?.access_token) {
@@ -82,18 +82,18 @@
       $('notice').hidden = true;
     }
     document.querySelectorAll('[data-show]').forEach(button => button.addEventListener('click', () => showAuth(button.dataset.show)));
-    supabase.auth.onAuthStateChange((_event, session) => {
+    supabaseClient.authonAuthStateChange((_event, session) => {
       setSessionCookie(session);
       if (session) goToApp();
     });
     (async () => {
-      const { data } = await supabase.auth.getSession();
+      const { data } = await supabaseClient.auth.getSession();
       if (data.session) { setSessionCookie(data.session); goToApp(); }
     })();
     $('loginForm').addEventListener('submit', async event => {
       event.preventDefault();
       $('loginError').textContent = 'Signing in…';
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabaseClient.auth.signInWithPassword({
         email: $('loginEmail').value.trim().toLowerCase(),
         password: $('loginPassword').value
       });
@@ -111,7 +111,7 @@
       if (password !== $('suConfirm').value) { $('signupError').textContent = 'Passwords do not match.'; return; }
       $('signupError').textContent = 'Creating your account…';
       const degreeMap = {'BCom Accounting':'bcom-acc','BCom Business Management':'bcom-bm','BSc Computing':'bsc-comp','LLB Law':'ba-law'};
-      const { data, error } = await supabase.auth.signUp({
+      const { data, error } = await supabaseClient.auth.signUp({
         email, password,
         options: { data: { first_name: first, last_name: last, student_number: student, degree: degreeMap[$('suDegree').value] }, emailRedirectTo: APP_URL }
       });
