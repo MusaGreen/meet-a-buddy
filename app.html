@@ -289,6 +289,10 @@ body.auth-loading .session-loading{display:grid}
 <button class="btn secondary small" onclick="loadModerationQueue()">Refresh queue</button>
 </div>
 <div id="moderationNotice" class="panel" style="margin-bottom:16px">Checking moderator permissions…</div>
+<h3 style="margin:22px 0 10px;color:var(--navy)">Module verification</h3>
+<p class="module">Verify proposed modules against official UNISA information before approval.</p>
+<div class="grid" id="moduleModerationQueue"></div>
+<h3 style="margin:22px 0 10px;color:var(--navy)">Resource moderation</h3>
 <div class="grid" id="moderationQueue"></div>
 <div class="panel" style="margin-top:18px">
 <h3>Review checklist</h3>
@@ -355,9 +359,20 @@ body.auth-loading .session-loading{display:grid}
 </div>
 <h3 style="margin-top:24px">4. My modules</h3>
 <p class="module">Choose the modules you are currently studying. These selections will be saved to your student profile.</p>
-<div class="field"><label for="pfModuleSelect">Add a module</label><select id="pfModuleSelect"><option value="">Loading modules…</option></select></div>
+<div class="field"><label for="pfModuleSelect">Add an approved module</label><select id="pfModuleSelect"><option value="">Loading modules…</option></select></div>
 <button class="btn secondary small" type="button" id="addProfileModule" style="margin-top:10px">Add selected module</button>
 <div id="pfSelectedModules" class="chips" style="margin-top:12px"></div>
+<div class="panel" style="margin-top:16px;padding:16px">
+<h4 style="margin:0 0 8px;color:var(--navy)">Can't find your module?</h4>
+<p class="module">Suggest it for moderator verification. It becomes available for matching only after approval.</p>
+<div class="form-grid">
+<div class="field"><label for="suggestModuleCode">Module code</label><input id="suggestModuleCode" maxlength="12" placeholder="e.g. FIN2601"></div>
+<div class="field"><label for="suggestModuleName">Official module name</label><input id="suggestModuleName" maxlength="160" placeholder="Name shown by UNISA"></div>
+</div>
+<button class="btn secondary small" type="button" id="submitModuleSuggestion" style="margin-top:10px">Submit module for verification</button>
+<div class="auth-error" id="moduleSubmissionError" role="status"></div>
+<div id="myModuleSubmissions" style="display:grid;gap:8px;margin-top:12px"></div>
+</div>
 <div class="auth-error" id="moduleError"></div>
 <h3 style="margin-top:24px">5. Privacy</h3>
 <label class="module" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pfVisible"> Show my profile in buddy suggestions</label>
@@ -590,17 +605,55 @@ async function loadModerationQueue() {
       }
       const moduleCodes = new Map(moduleRows.map(m => [m.id, m.module_code]));
       moderationItems = data || [];
-      if (!moderationItems.length) { queue.innerHTML = '<div class="empty">There are no pending resources to review.</div>'; return; }
-      queue.innerHTML = moderationItems.map(r => {
+      if (!moderationItems.length) {
+          queue.innerHTML = '<div class="empty">There are no pending resources to review.</div>';
+       } else queue.innerHTML = moderationItems.map(r => {
          const code = moduleCodes.get(r.module_id) || 'Unknown module';
          const size = (Number(r.file_size || 0)/1024/1024).toFixed(1);
          const date = r.created_at ? new Date(r.created_at).toLocaleString() : 'Date unavailable';
          return `<div class="card"><span class="tag amber">PENDING REVIEW</span><h3>${esc(r.title)}</h3><p>${esc(code)} • ${esc(r.file_type || 'File')} • ${size} MB</p><p class="module">Uploader ID: ${esc(r.uploaded_by)}<br>Submitted: ${esc(date)}</p><p>${esc(r.description || '')}</p><button class="btn secondary small" onclick="reviewResource('${esc(r.id)}')">Open for review</button> <button class="btn primary small" onclick="moderateResource('${esc(r.id)}','approved')">Approve</button> <button class="btn secondary small" onclick="moderateResource('${esc(r.id)}','rejected')">Reject</button></div>`;
       }).join('');
+      await loadPendingModuleSubmissions();
    } catch (error) {
       console.error('Moderation queue error:', error);
       notice.textContent = 'Could not load moderation queue: ' + (error.message || 'Check the moderator SQL setup and RLS policies.');
    }
+}
+async function loadPendingModuleSubmissions() {
+   const host = document.getElementById('moduleModerationQueue');
+   if (!host) return;
+   const {data,error}=await mabSupabase.from('module_submissions').select('id,module_code,module_name,created_at').eq('status','pending').order('created_at');
+   if(error){host.innerHTML='<div class="empty">Could not load module suggestions: '+esc(error.message)+'</div>';return;}
+   if(!data?.length){host.innerHTML='<div class="empty">No pending module suggestions.</div>';return;}
+   host.innerHTML=data.map(item=>`<div class="card"><span class="tag amber">PENDING VERIFICATION</span><h3>${esc(item.module_code)} — ${esc(item.module_name)}</h3><p class="module">${new Date(item.created_at).toLocaleString()}</p><p>Check the code and exact name against official UNISA information.</p><button class="btn primary small" onclick="moderateModuleSubmission('${esc(item.id)}','approved')">Verify & approve</button> <button class="btn secondary small" onclick="moderateModuleSubmission('${esc(item.id)}','correction_required')">Request correction</button> <button class="btn secondary small" onclick="moderateModuleSubmission('${esc(item.id)}','rejected')">Reject</button></div>`).join('');
+}
+async function moderateModuleSubmission(id,action){
+   if(!['approved','rejected','correction_required'].includes(action))return;
+   const note=prompt(action==='approved'?'Optional note or official UNISA source checked:':action==='rejected'?'Reason for rejection:':'What must the student correct?');
+   if(note===null)return;
+   if(action!=='approved'&&!note.trim())return notify('Please provide a reason.');
+   if(!confirm('Confirm this module moderation decision?'))return;
+   const {data,error}=await mabSupabase.rpc('moderate_module_submission',{p_submission_id:id,p_action:action,p_notes:note.trim()||null});
+   if(error)return notify('Moderation failed: '+error.message);
+   notify('Module '+data.status.replace('_',' ')+'.');
+   await Promise.all([loadPendingModuleSubmissions(),loadModuleOptions()]);
+}
+async function loadMyModuleSubmissions(){
+   const host=document.getElementById('myModuleSubmissions');if(!host||!currentUser)return;
+   const {data,error}=await mabSupabase.from('module_submissions').select('module_code,module_name,status,moderator_notes').eq('submitted_by',currentUser.id).order('created_at',{ascending:false}).limit(10);
+   if(error){host.textContent='Could not load suggestions: '+error.message;return;}
+   host.innerHTML=data?.length?'<b class="module">Your suggestions</b>'+data.map(x=>`<div class="row space" style="padding:8px 0;border-top:1px solid var(--line)"><span><b>${esc(x.module_code)}</b> — ${esc(x.module_name)}${x.moderator_notes?'<br><small>'+esc(x.moderator_notes)+'</small>':''}</span><span class="tag ${x.status==='approved'?'green':x.status==='pending'?'amber':''}">${esc(x.status.replace('_',' ').toUpperCase())}</span></div>`).join(''):'<div class="module">No module suggestions yet.</div>';
+}
+async function submitModuleSuggestion(){
+   const codeEl=document.getElementById('suggestModuleCode'),nameEl=document.getElementById('suggestModuleName'),msg=document.getElementById('moduleSubmissionError'),btn=document.getElementById('submitModuleSuggestion');
+   const code=codeEl.value.trim().toUpperCase(),name=nameEl.value.trim();msg.textContent='';
+   if(!/^[A-Z0-9]{4,12}$/.test(code)){msg.textContent='Enter a module code using 4–12 letters or numbers.';return;}
+   if(name.length<3||name.length>160){msg.textContent='Enter the official module name.';return;}
+   if(availableProfileModules.some(m=>m.module_code.toUpperCase()===code)){msg.textContent='This module is already verified. Select it from the list.';return;}
+   btn.disabled=true;const {error}=await mabSupabase.from('module_submissions').insert({module_code:code,module_name:name,submitted_by:currentUser.id});
+   btn.disabled=false;
+   if(error){msg.textContent=error.code==='23505'?'This module code is already awaiting review.':'Could not submit: '+error.message;return;}
+   codeEl.value='';nameEl.value='';msg.textContent='Submitted for verification. Matching is enabled after approval.';await loadMyModuleSubmissions();
 }
 async function reviewResource(id) {
    const item = moderationItems.find(r => String(r.id) === String(id));
@@ -1010,6 +1063,7 @@ async function loadSelectedProfileModules() {
    }
    selectedProfileModules = (data || []).map(row => row.module_id);
    renderSelectedProfileModules();
+   await loadMyModuleSubmissions();
 }
 function renderSelectedProfileModules() {
    const host = document.getElementById('pfSelectedModules');
@@ -1023,11 +1077,12 @@ function removeProfileModule(id) {
 document.getElementById('addProfileModule').addEventListener('click', () => {
    const id = document.getElementById('pfModuleSelect').value;
    const err = document.getElementById('moduleError');
-   if (!id) { err.textContent = 'Select a module first.'; return; }
+   if (!id) { err.textContent = 'Select an approved module first.'; return; }
    if (!selectedProfileModules.includes(id)) selectedProfileModules.push(id);
    err.textContent = '';
    renderSelectedProfileModules();
 });
+document.getElementById('submitModuleSuggestion').addEventListener('click', submitModuleSuggestion);
 async function saveSelectedProfileModules() {
    const err = document.getElementById('moduleError');
    const { data: existing, error: readError } = await mabSupabase.from('student_modules').select('module_id').eq('student_id', currentUser.id);
