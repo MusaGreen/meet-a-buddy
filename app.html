@@ -429,7 +429,9 @@ function setDegree(id) {
    drawResources();
 }
 function drawBuddies() {
-   document.getElementById('buddyGrid').innerHTML = '<div class=\"empty\">No study-buddy matches to show yet. Matching will use real student profiles and module selections when connected.</div>';
+   const buddyGrid = document.getElementById('buddyGrid');
+   if (!buddyGrid) return;
+   buddyGrid.innerHTML = '<div class=\"empty\">No study-buddy matches to show yet. Matching will use real student profiles and module selections when connected.</div>';
 }
 let currentFilter = 'all', storedItems = [], moderationItems = [];
 let availableProfileModules = [], selectedProfileModules = [];
