@@ -82,7 +82,7 @@
       $('notice').hidden = true;
     }
     document.querySelectorAll('[data-show]').forEach(button => button.addEventListener('click', () => showAuth(button.dataset.show)));
-    supabaseClient.authonAuthStateChange((_event, session) => {
+    supabaseClient.auth.onAuthStateChange((_event, session) => {
       setSessionCookie(session);
       if (session) goToApp();
     });
