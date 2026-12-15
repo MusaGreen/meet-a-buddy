@@ -622,10 +622,30 @@ async function loadModerationQueue() {
 async function loadPendingModuleSubmissions() {
    const host = document.getElementById('moduleModerationQueue');
    if (!host) return;
+
+   // Use delegated listeners so moderation controls work reliably after queue re-renders.
+   if (host.dataset.moduleActionsBound !== 'true') {
+      host.addEventListener('click', async event => {
+         const button = event.target.closest('button[data-module-action]');
+         if (!button || !host.contains(button)) return;
+         const submissionId = button.dataset.submissionId;
+         const action = button.dataset.moduleAction;
+         button.disabled = true;
+         try {
+            await moderateModuleSubmission(submissionId, action);
+         } catch (error) {
+            console.error('Module moderation action failed:', error);
+            notify('Moderation action failed: ' + (error.message || 'Please try again.'));
+            button.disabled = false;
+         }
+      });
+      host.dataset.moduleActionsBound = 'true';
+   }
+
    const {data,error}=await mabSupabase.from('module_submissions').select('id,module_code,module_name,created_at').eq('status','pending').order('created_at');
    if(error){host.innerHTML='<div class="empty">Could not load module suggestions: '+esc(error.message)+'</div>';return;}
    if(!data?.length){host.innerHTML='<div class="empty">No pending module suggestions.</div>';return;}
-   host.innerHTML=data.map(item=>`<div class="card"><span class="tag amber">PENDING VERIFICATION</span><h3>${esc(item.module_code)} — ${esc(item.module_name)}</h3><p class="module">${new Date(item.created_at).toLocaleString()}</p><p>Check the code and exact name against official UNISA information.</p><button class="btn primary small" onclick="moderateModuleSubmission('${esc(item.id)}','approved')">Verify & approve</button> <button class="btn secondary small" onclick="moderateModuleSubmission('${esc(item.id)}','correction_required')">Request correction</button> <button class="btn secondary small" onclick="moderateModuleSubmission('${esc(item.id)}','rejected')">Reject</button></div>`).join('');
+   host.innerHTML=data.map(item=>`<div class="card"><span class="tag amber">PENDING VERIFICATION</span><h3>${esc(item.module_code)} — ${esc(item.module_name)}</h3><p class="module">${new Date(item.created_at).toLocaleString()}</p><p>Check the code and exact name against official UNISA information.</p><button type="button" class="btn primary small" data-module-action="approved" data-submission-id="${esc(item.id)}">Verify & approve</button> <button type="button" class="btn secondary small" data-module-action="correction_required" data-submission-id="${esc(item.id)}">Request correction</button> <button type="button" class="btn secondary small" data-module-action="rejected" data-submission-id="${esc(item.id)}">Reject</button></div>`).join('');
 }
 async function moderateModuleSubmission(id,action){
    if(!['approved','rejected','correction_required'].includes(action))return;
