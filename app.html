@@ -1097,9 +1097,18 @@ function renderAcademicQualifications(selectedQualificationId = '') {
    const typeSelect = document.getElementById('pfQualificationType');
    const qualificationSelect = document.getElementById('pfQualification');
    const selected = academicQualifications.find(item => item.id === selectedQualificationId);
-   if (selected && selected.college_id === collegeId) typeSelect.value = selected.qualification_type_id;
+   const previousTypeId = selected && selected.college_id === collegeId
+      ? selected.qualification_type_id
+      : typeSelect.value;
+   const typesForCollege = academicQualificationTypes.filter(type =>
+      academicQualifications.some(item => item.college_id === collegeId && item.qualification_type_id === type.id)
+   );
+   typeSelect.innerHTML = '<option value="">Select qualification type…</option>' +
+      typesForCollege.map(type => `<option value="${esc(type.id)}">${esc(type.type_name)}</option>`).join('');
+   typeSelect.disabled = !collegeId || !typesForCollege.length;
+   typeSelect.value = typesForCollege.some(type => type.id === previousTypeId) ? previousTypeId : '';
    const typeId = typeSelect.value;
-   const options = academicQualifications.filter(item => item.college_id === collegeId && (!typeId || item.qualification_type_id === typeId));
+   const options = academicQualifications.filter(item => item.college_id === collegeId && typeId && item.qualification_type_id === typeId);
    qualificationSelect.innerHTML = '<option value="">Select your qualification…</option>' + options.map(item => {
       const code = item.qualification_code ? ` (${item.qualification_code}${item.stream_code ? ' – ' + item.stream_code : ''})` : '';
       return `<option value="${esc(item.id)}">${esc(item.qualification_name + code)}</option>`;
@@ -1108,15 +1117,8 @@ function renderAcademicQualifications(selectedQualificationId = '') {
    if (selectedQualificationId && options.some(item => item.id === selectedQualificationId)) {
       qualificationSelect.value = selectedQualificationId;
       currentUser.qualificationLabel = selected?.qualification_name || '';
-   }
-   if (!collegeId) {
-      typeSelect.disabled = true;
-      typeSelect.innerHTML = '<option value="">Select a college first</option>';
-   } else {
-      typeSelect.disabled = false;
-      if (!typeSelect.value || !academicQualificationTypes.some(item => item.id === typeSelect.value)) {
-         typeSelect.value = '';
-      }
+   } else if (selectedQualificationId) {
+      currentUser.qualificationLabel = '';
    }
 }
 document.getElementById('pfCollege').addEventListener('change', async event => {
