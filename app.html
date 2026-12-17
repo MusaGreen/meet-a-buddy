@@ -121,6 +121,7 @@ body.auth-loading .session-loading{display:grid}
 <button class="btn primary" type="submit">Log in</button>
 </form>
 <div class="auth-switch">New here? <button class="linkbtn" type="button" onclick="showAuth('signup')">Create an account</button></div>
+<div class="auth-switch"><a class="linkbtn" href="/moderator.html">Moderator sign in</a></div>
 </div>
 <div id="signupPane" hidden>
 <h2>Create your account</h2><p class="module">Find study buddies in your degree.</p>
@@ -166,7 +167,6 @@ body.auth-loading .session-loading{display:grid}
 <div class="side-title">CONTENT</div>
 <button class="side-btn" data-view="resources">Resource library</button>
 <button class="side-btn" data-view="upload">Upload content/video</button>
-<button class="side-btn" data-view="moderation">Review & moderation</button>
 <div class="side-title">SUPPORT</div>
 <button class="side-btn" data-view="feedback">Feedback & reporting</button>
 <div class="side-title">ACCOUNT</div>
@@ -280,23 +280,6 @@ body.auth-loading .session-loading{display:grid}
 <button class="btn primary" onclick="submitContent()">Submit for moderation</button>
 </div>
 </div>
-</div>
-</section>
-<!-- MODERATION -->
-<section id="moderation" class="view">
-<div class="section-title">
-<div><h2>Moderation queue</h2><p>Pending student resources are visible to authorised moderators only.</p></div>
-<button class="btn secondary small" onclick="loadModerationQueue()">Refresh queue</button>
-</div>
-<div id="moderationNotice" class="panel" style="margin-bottom:16px">Checking moderator permissions…</div>
-<h3 style="margin:22px 0 10px;color:var(--navy)">Module verification</h3>
-<p class="module">Verify proposed modules against official UNISA information before approval.</p>
-<div class="grid" id="moduleModerationQueue"></div>
-<h3 style="margin:22px 0 10px;color:var(--navy)">Resource moderation</h3>
-<div class="grid" id="moderationQueue"></div>
-<div class="panel" style="margin-top:18px">
-<h3>Review checklist</h3>
-<p>Check ownership or sharing permission, accuracy, personal information, academic integrity, accessibility and correct module tagging before approval.</p>
 </div>
 </section>
 <!-- FEEDBACK -->
@@ -900,6 +883,14 @@ async function getOrCreateProfile(authUser) {
    return profile;
 }
 async function startSession(authUser) {
+   const { data: moderatorAccess, error: moderatorCheckError } = await mabSupabase.rpc('is_moderator');
+   if (moderatorCheckError) throw moderatorCheckError;
+   if (moderatorAccess === true) {
+      const { data: activeSession } = await mabSupabase.auth.getSession();
+      syncRouteAuthCookie(activeSession?.session || null);
+      location.replace('/moderator.html');
+      return;
+   }
    currentAuthUser = authUser;
    const profile = await getOrCreateProfile(authUser);
    const meta = authUser.user_metadata || {};
