@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123a63"><title>Moderator Portal · Meet-A-Buddy</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d2733;background:#f3f6f9;--navy:#123a63;--teal:#118a7e;--line:#e4e9ef;--muted:#5d6b7a}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#f3f6f9}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--navy);font-weight:700}.mark{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--navy);color:#fff}
+main{max-width:1100px;margin:32px auto;padding:0 20px}.auth-wrap{min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(135deg,var(--navy),#1d5a8f)}
+.auth-card{width:min(430px,100%);background:#fff;padding:28px;border-radius:18px;box-shadow:0 20px 60px #061b3080}
+h1,h2,h3{color:var(--navy)}h1{margin:0 0 8px}p{color:var(--muted)}
+form{display:grid;gap:14px;margin-top:20px}.field{display:grid;gap:6px;font-weight:600;font-size:14px}
+input{padding:11px;border:1px solid #cfd9e3;border-radius:8px;font:inherit}
+button{font:inherit;cursor:pointer}.btn{border:0;border-radius:8px;padding:10px 15px;font-weight:600}.primary{background:var(--teal);color:#fff}.secondary{background:#e8eef5;color:var(--navy)}.logout{border:1px solid #cfd9e3;background:#fff;color:var(--navy);padding:8px 12px;border-radius:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin:16px 0 28px}
+.card,.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}.card h3{margin:10px 0 6px}.card p{overflow-wrap:anywhere}
+.tag{display:inline-block;padding:4px 9px;border-radius:999px;background:#fdf1df;color:#a3640a;font-size:12px;font-weight:700}
+.small{font-size:14px;padding:8px 12px;margin:4px 4px 0 0}.notice{padding:14px;border-radius:10px;background:#e8eef5;color:var(--navy);margin:18px 0}
+.error{color:#b42318;min-height:20px;font-size:14px}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--navy);color:white;padding:12px 18px;border-radius:9px;display:none;z-index:10;max-width:90%;text-align:center}
+a{color:var(--teal)}[hidden]{display:none!important}
+@media(max-width:600px){header{padding:12px 16px}main{margin:20px auto;padding:0 14px}.auth-card{padding:22px}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<section id="loginScreen" class="auth-wrap">
+ <div class="auth-card">
+  <div class="brand"><span class="mark">M</span>Meet-A-Buddy · Moderator Portal</div>
+  <h1>Moderator sign in</h1><p>For accounts authorised by the platform owner.</p>
+  <form id="loginForm">
+   <label class="field">Email<input id="email" type="email" autocomplete="username" required></label>
+   <label class="field">Password<input id="password" type="password" autocomplete="current-password" required></label>
+   <div id="loginError" class="error" role="status"></div>
+   <button class="btn primary" type="submit">Sign in to moderation</button>
+  </form>
+  <p><a href="/">Return to the student portal</a></p>
+ </div>
+</section>
+<div id="dashboard" hidden>
+ <header><div class="brand"><span class="mark">M</span>Meet-A-Buddy <span class="tag">MODERATOR</span></div><button id="logoutButton" class="logout" type="button">Log out</button></header>
+ <main>
+  <h1>Moderation dashboard</h1><p>Review student module suggestions and uploaded learning resources.</p>
+  <div id="accessNotice" class="notice">Checking moderator authorisation…</div>
+  <div style="display:flex;justify-content:flex-end"><button id="refreshButton" class="btn secondary" type="button">Refresh queues</button></div>
+  <h2>Module verification</h2><div id="moduleQueue" class="grid"><div class="panel">Loading…</div></div>
+  <h2>Resource moderation</h2><div id="resourceQueue" class="grid"><div class="panel">Loading…</div></div>
+ </main>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>
+const SUPABASE_URL="https://wsepbcyzwwhhfmmsjsat.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_CjIFZ8sQSz_RESlZSBSKYQ_ayQR1B_f";
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const el=id=>document.getElementById(id);
+const COOKIE_NAME="mab-access-token";
+let resourceItems=[];
+function syncCookie(session){
+ if(session&&session.access_token){const age=Math.max(60,Math.min(session.expires_in||3600,86400));document.cookie=COOKIE_NAME+"="+encodeURIComponent(session.access_token)+"; Path=/; Max-Age="+age+"; SameSite=Lax; Secure";}
+ else document.cookie=COOKIE_NAME+"=; Path=/; Max-Age=0; SameSite=Lax; Secure";
+}
+function esc(value){return String(value==null?"":value).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function notify(message){el("toast").textContent=message;el("toast").style.display="block";setTimeout(function(){el("toast").style.display="none";},3000);}
+async function verifyModerator(){const result=await client.rpc("is_moderator");if(result.error)throw result.error;return result.data===true;}
+async function showDashboard(){
+ const allowed=await verifyModerator();
+ if(!allowed){el("loginScreen").hidden=false;el("dashboard").hidden=true;el("loginError").textContent="This account is not authorised for moderator access. Please use the Student Portal.";return false;}
+ el("loginScreen").hidden=true;el("dashboard").hidden=false;
+ el("accessNotice").textContent="Moderator access confirmed. Review actions are available to authorised moderators only.";
+ await refreshQueues();return true;
+}
+async function refreshQueues(){await Promise.all([loadModuleQueue(),loadResourceQueue()]);}
+async function loadModuleQueue(){
+ const host=el("moduleQueue");
+ const result=await client.from("module_submissions").select("id,module_code,module_name,created_at").eq("status","pending").order("created_at");
+ if(result.error){host.innerHTML='<div class="panel">Could not load submissions: '+esc(result.error.message)+'</div>';return;}
+ const data=result.data||[];
+ if(!data.length){host.innerHTML='<div class="panel">There are no pending module submissions.</div>';return;}
+ host.innerHTML=data.map(function(item){return '<article class="card"><span class="tag">PENDING VERIFICATION</span><h3>'+esc(item.module_code)+' — '+esc(item.module_name)+'</h3><p>'+esc(new Date(item.created_at).toLocaleString())+'</p><p>Check the code and official name against UNISA information.</p><button class="btn primary small" data-module-action="approved" data-id="'+esc(item.id)+'">Verify &amp; approve</button><button class="btn secondary small" data-module-action="correction_required" data-id="'+esc(item.id)+'">Request correction</button><button class="btn secondary small" data-module-action="rejected" data-id="'+esc(item.id)+'">Reject</button></article>';}).join("");
+}
+async function moderateModule(id,action){
+ if(["approved","rejected","correction_required"].indexOf(action)<0)return;
+ const note=prompt(action==="approved"?"Optional note or official UNISA source checked:":action==="rejected"?"Reason for rejection:":"What must the student correct?");
+ if(note===null)return;
+ if(action!=="approved"&&!note.trim()){notify("Please provide a reason.");return;}
+ if(!confirm("Confirm this module moderation decision?"))return;
+ const result=await client.rpc("moderate_module_submission",{p_submission_id:id,p_action:action,p_notes:note.trim()||null});
+ if(result.error){notify("Moderation failed: "+result.error.message);return;}
+ notify("Module "+String(result.data.status).replace("_"," ")+".");await loadModuleQueue();
+}
+async function loadResourceQueue(){
+ const host=el("resourceQueue");
+ const result=await client.from("resources").select("id,title,description,file_name,file_path,file_type,file_size,module_id,uploaded_by,created_at").eq("status","pending").order("created_at",{ascending:true});
+ if(result.error){host.innerHTML='<div class="panel">Could not load resources: '+esc(result.error.message)+'</div>';return;}
+ resourceItems=result.data||[];
+ if(!resourceItems.length){host.innerHTML='<div class="panel">There are no pending resources.</div>';return;}
+ const ids=[...new Set(resourceItems.map(function(r){return r.module_id;}).filter(Boolean))];let rows=[];
+ if(ids.length){const lookup=await client.from("modules").select("id,module_code").in("id",ids);if(lookup.error){host.innerHTML='<div class="panel">Could not load module labels: '+esc(lookup.error.message)+'</div>';return;}rows=lookup.data||[];}
+ const codes=new Map(rows.map(function(m){return [m.id,m.module_code];}));
+ host.innerHTML=resourceItems.map(function(r){return '<article class="card"><span class="tag">PENDING REVIEW</span><h3>'+esc(r.title)+'</h3><p><b>'+esc(codes.get(r.module_id)||"Unknown module")+'</b> · '+esc(r.file_type||"File")+' · '+(Number(r.file_size||0)/1048576).toFixed(1)+' MB</p><p>'+esc(r.description||"")+'</p><p>Submitted: '+esc(new Date(r.created_at).toLocaleString())+'</p><button class="btn secondary small" data-resource-action="open" data-id="'+esc(r.id)+'">Open for review</button><button class="btn primary small" data-resource-action="approved" data-id="'+esc(r.id)+'">Approve</button><button class="btn secondary small" data-resource-action="rejected" data-id="'+esc(r.id)+'">Reject</button></article>';}).join("");
+}
+async function reviewResource(id){
+ const item=resourceItems.find(function(r){return String(r.id)===String(id);});if(!item)return notify("Resource not found. Refresh the queue.");
+ const result=await client.storage.from("study-resources").createSignedUrl(item.file_path,60);
+ if(result.error)return notify("Could not open resource: "+result.error.message);
+ window.open(result.data.signedUrl,"_blank","noopener");
+}
+async function moderateResource(id,status){
+ if(["approved","rejected"].indexOf(status)<0)return;
+ if(!confirm("Are you sure you want to "+status+" this resource?"))return;
+ const result=await client.rpc("moderate_resource",{p_resource_id:id,p_new_status:status});
+ if(result.error){notify("Resource moderation failed: "+result.error.message);return;}
+ notify("Resource "+status+" successfully.");await loadResourceQueue();
+}
+el("moduleQueue").addEventListener("click",async function(event){
+ const button=event.target.closest("button[data-module-action]");if(!button)return;
+ button.disabled=true;try{await moderateModule(button.dataset.id,button.dataset.moduleAction);}catch(error){notify("Module action failed: "+error.message);}finally{button.disabled=false;}
+});
+el("resourceQueue").addEventListener("click",async function(event){
+ const button=event.target.closest("button[data-resource-action]");if(!button)return;
+ button.disabled=true;try{if(button.dataset.resourceAction==="open")await reviewResource(button.dataset.id);else await moderateResource(button.dataset.id,button.dataset.resourceAction);}catch(error){notify("Resource action failed: "+error.message);}finally{button.disabled=false;}
+});
+el("refreshButton").addEventListener("click",function(){refreshQueues().catch(function(error){notify(error.message);});});
+el("logoutButton").addEventListener("click",async function(){
+ const result=await client.auth.signOut();if(result.error){notify("Could not log out: "+result.error.message);return;}
+ syncCookie(null);location.replace("/moderator.html");
+});
+el("loginForm").addEventListener("submit",async function(event){
+ event.preventDefault();el("loginError").textContent="Signing in…";
+ const result=await client.auth.signInWithPassword({email:el("email").value.trim().toLowerCase(),password:el("password").value});
+ if(result.error){el("loginError").textContent=result.error.message;return;}
+ syncCookie(result.data.session);
+ try{await showDashboard();}catch(error){el("loginError").textContent="Could not verify moderator access: "+error.message;}
+});
+(async function(){
+ try{const result=await client.auth.getSession();if(result.error)throw result.error;if(result.data.session){syncCookie(result.data.session);await showDashboard();}}
+ catch(error){el("loginError").textContent="Session check failed: "+error.message;}
+})();
+client.auth.onAuthStateChange(function(event,session){
+ syncCookie(session);if(event==="SIGNED_OUT"){el("dashboard").hidden=true;el("loginScreen").hidden=false;}
+});
+</script>
+</body>
+</html>
