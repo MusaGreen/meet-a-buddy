@@ -1074,8 +1074,10 @@ async function loadAcademicCatalogue() {
    if (collegesResult.error || typesResult.error || qualificationsResult.error) {
       const error = collegesResult.error || typesResult.error || qualificationsResult.error;
       collegeSelect.innerHTML = '<option value="">Academic catalogue unavailable</option>';
+      typeSelect.innerHTML = '<option value="">Catalogue unavailable</option>';
+      qualificationSelect.innerHTML = '<option value="">Catalogue unavailable</option>';
       console.error('Academic catalogue could not load:', error);
-      throw error;
+      return;
    }
    academicColleges = collegesResult.data || [];
    academicQualificationTypes = typesResult.data || [];
