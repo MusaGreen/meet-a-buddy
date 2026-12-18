@@ -509,7 +509,9 @@ async function refreshQualificationModuleOptions() {
    qualificationModuleIds = null;
    if (currentUser?.qualificationId) {
       const { data, error } = await mabSupabase.from('qualification_modules')
-         .select('module_id').eq('qualification_id', currentUser.qualificationId);
+         .select('module_id')
+         .eq('qualification_id', currentUser.qualificationId)
+         .eq('verification_status', 'verified');
       if (error) {
          console.warn('Qualification module mappings could not be loaded:', error);
       } else if ((data || []).length) {
