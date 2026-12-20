@@ -98,12 +98,12 @@ const linkStatements=rows.map(r=>{
   FROM public.qualifications q
   JOIN public.colleges c ON c.id=q.college_id
   JOIN public.modules m ON m.module_code=${q(r.module_code)}
-  WHERE q.qualification_code=${q(r.qualification_code)}
+  WHERE q.is_active = true\n    AND q.qualification_code=${q(r.qualification_code)}
     AND q.qualification_name=${q(r.qualification_name)}
     AND c.college_name=${q(r.college_name)}
     AND q.stream_code IS NOT DISTINCT FROM ${stream}
     AND (SELECT count(*) FROM public.qualifications q2 JOIN public.colleges c2 ON c2.id=q2.college_id
-      WHERE q2.qualification_code=${q(r.qualification_code)} AND q2.qualification_name=${q(r.qualification_name)}
+      WHERE q2.is_active = true AND q2.qualification_code=${q(r.qualification_code)} AND q2.qualification_name=${q(r.qualification_name)}
       AND c2.college_name=${q(r.college_name)} AND q2.stream_code IS NOT DISTINCT FROM ${stream})=1
   ON CONFLICT (qualification_id,module_id) DO UPDATE SET
     academic_year=EXCLUDED.academic_year, study_level=EXCLUDED.study_level,
