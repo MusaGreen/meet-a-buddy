@@ -31,7 +31,7 @@ function parseCsv(text) {
 const required=["qualification_code","qualification_name","college_name","module_code","module_name","selection_type","source_url","source_checked","verification_status"];
 const file=path.resolve(input);
 const rows=parseCsv(fs.readFileSync(file,"utf8"));
-const errors=[], warnings=[];
+const errors=[], warnings=[];\nif (!rows.length) errors.push("CSV contains headers but no curriculum data rows.");
 const seen=new Set();
 const modules=new Map();
 const groups=new Map();
