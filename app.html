@@ -878,7 +878,37 @@ function showAuth(which) {
    document.getElementById(which === 'login' ? 'loginEmail' : 'suFirst').focus();
 }
 function degreeName(id) { return DEGREES.find(d => d.id === id)?.name || 'Degree not selected'; }
+async function requireAuthenticatedUser(expectedUserId) {
+   let { data, error } = await mabSupabase.auth.getSession();
+   if (error) throw new Error('Could not verify your sign-in session: ' + error.message);
+   let session = data?.session || null;
+
+   // Refresh an expired or nearly-expired session before any protected profile write.
+   if (!session || !session.access_token || (session.expires_at && session.expires_at * 1000 <= Date.now() + 30000)) {
+      const refreshed = await mabSupabase.auth.refreshSession();
+      if (refreshed.error) throw new Error('Your sign-in session has expired. Please sign in again. ' + refreshed.error.message);
+      session = refreshed.data?.session || null;
+   }
+   if (!session?.user?.id || !session.access_token) {
+      throw new Error('No active sign-in session was found. Please sign in again before saving your profile.');
+   }
+   if (expectedUserId && session.user.id !== expectedUserId) {
+      throw new Error('The active sign-in does not match this profile. Please sign out and sign in with the correct account.');
+   }
+
+   // Validate the token with Supabase Auth, rather than trusting a locally cached user object.
+   const verified = await mabSupabase.auth.getUser(session.access_token);
+   if (verified.error || !verified.data?.user?.id) {
+      throw new Error('Your sign-in could not be verified. Please sign in again.' + (verified.error ? ' ' + verified.error.message : ''));
+   }
+   if (expectedUserId && verified.data.user.id !== expectedUserId) {
+      throw new Error('Your verified account does not match this profile. Please sign in again.');
+   }
+   currentAuthUser = verified.data.user;
+   return verified.data.user;
+}
 async function getOrCreateProfile(authUser) {
+   authUser = await requireAuthenticatedUser(authUser?.id);
    const meta = authUser.user_metadata || {};
    let { data: profile, error } = await mabSupabase.from('profiles')
       .select('id,first_name,last_name,preferred_name,preferred_language,degree,faculty,year_of_study,expected_graduation_year,region,bio,avatar_url,study_style,meeting_mode,is_visible,college_id,qualification_id')
@@ -903,6 +933,8 @@ async function getOrCreateProfile(authUser) {
          meeting_mode: meta.meeting_mode || 'Online',
          is_visible: meta.is_visible !== false
       };
+      const verifiedUser = await requireAuthenticatedUser(authUser.id);
+      initial.id = verifiedUser.id;
       const result = await mabSupabase.from('profiles').upsert(initial, { onConflict: 'id' })
          .select('id,first_name,last_name,preferred_name,preferred_language,degree,faculty,year_of_study,expected_graduation_year,region,bio,avatar_url,study_style,meeting_mode,is_visible,college_id,qualification_id').single();
       if (result.error) throw result.error;
@@ -1017,10 +1049,11 @@ document.querySelectorAll('.degree-select').forEach(sel => sel.addEventListener(
 }));
 /* ---- Profile ---- */
 async function saveUser(changes) {
-   if (!currentUser || !currentAuthUser) return;
+   if (!currentUser || !currentAuthUser) throw new Error('Your profile is not connected to a signed-in account. Please sign in again.');
+   const verifiedUser = await requireAuthenticatedUser(currentUser.id);
    const next = { ...currentUser, ...changes };
    const profileUpdate = {
-      id: currentUser.id,
+      id: verifiedUser.id,
       first_name: next.first,
       last_name: next.last,
       preferred_name: next.preferredName || null,
@@ -1335,7 +1368,7 @@ setDegree(degreeId);
             document.body.classList.remove('auth-loading');
             document.body.classList.add('signed-out');
             showAuth('login');
-            notify('Signed in, but profile could not load. Check profiles RLS policies.');
+            notify('Signed in, but profile could not load: ' + profileError.message);
          }
       } else {
          document.body.classList.remove('auth-loading');
