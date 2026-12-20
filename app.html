@@ -64,7 +64,7 @@ button{font:inherit;cursor:pointer}
 .file-icon{width:44px;height:44px;border-radius:8px;background:#e8eef5;color:var(--navy);display:grid;place-items:center;font-size:11px;font-weight:700}
 .grow{flex:1;min-width:0;overflow-wrap:anywhere}
 .avatar{width:36px;height:36px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700}
-.video-stage{position:relative;background:#0f2238;color:#fff;border-radius:14px;min-height:320px;display:grid;place-items:center;text-align:center;padding:24px}
+.chat-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px}.chat-groups{align-self:start}.chat-groups button{width:100%;text-align:left;margin:4px 0}.chat-panel{min-width:0}.chat-heading{font-weight:700;color:var(--navy);padding-bottom:12px;border-bottom:1px solid var(--line)}.chat-messages{height:420px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:14px 2px}.chat-bubble{max-width:min(82%,620px);padding:10px 13px;border-radius:13px;background:#edf2f7;overflow-wrap:anywhere}.chat-bubble.mine{align-self:flex-end;background:#e0f4ee}.chat-bubble small{display:block;color:var(--muted);font-size:11px;margin-top:5px}.chat-send{display:flex;gap:8px;border-top:1px solid var(--line);padding-top:12px}.chat-send input{flex:1;min-width:0;border:1px solid #cfd9e3;border-radius:9px;padding:11px;font:inherit}.group-chat-link{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;border:1px solid var(--line);border-radius:9px;margin:7px 0;text-align:left;width:100%;background:#fff}.group-chat-link.active{border-color:var(--teal);background:#edf8f5}.session-card{display:flex;flex-direction:column;gap:8px}.session-card .session-meta{font-size:13px;color:var(--muted)}@media(max-width:860px){.chat-layout{grid-template-columns:1fr}.chat-messages{height:55vh}.chat-groups{padding:14px}}.video-stage{position:relative;background:#0f2238;color:#fff;border-radius:14px;min-height:320px;display:grid;place-items:center;text-align:center;padding:24px}
 .play{width:68px;height:68px;border-radius:50%;background:var(--teal);display:grid;place-items:center;font-size:26px;cursor:pointer}
 .video-caption{position:absolute;left:16px;bottom:12px;font-size:13px;color:#d5e0ef}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:70}
@@ -217,13 +217,42 @@ body.auth-loading .session-loading{display:grid}
 </section>
 <!-- GROUPS -->
 <section id="groups" class="view">
-  <div class="section-title"><div><h2>Study groups</h2><p>Real study groups created by students will appear here.</p></div></div>
-  <div class="panel"><div class="empty">There are no study groups to display yet. Group creation and membership will be connected to Supabase in a later build step.</div></div>
+  <div class="section-title"><div><h2>Study groups</h2><p>Create a group, join other students and work together around shared modules.</p></div><button class="btn secondary small" type="button" onclick="loadStudyGroups()">Refresh groups</button></div>
+  <div class="panel" style="margin-bottom:18px">
+    <h3 style="margin-top:0;color:var(--navy)">Create a study group</h3>
+    <form id="createGroupForm">
+      <div class="form-grid">
+        <div class="field"><label for="newGroupName">Group name</label><input id="newGroupName" maxlength="80" required placeholder="e.g. FIN2601 revision group"></div>
+        <div class="field"><label for="newGroupCapacity">Maximum members</label><select id="newGroupCapacity"><option value="5">5 members</option><option value="10">10 members</option><option value="15" selected>15 members</option></select></div>
+      </div>
+      <div class="field" style="margin-top:12px"><label for="newGroupDescription">What will the group study?</label><textarea id="newGroupDescription" maxlength="400" placeholder="Add a short description and the modules you want to focus on."></textarea></div>
+      <label class="module" style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" id="newGroupPrivate"> Private group (invite-only; private group invitations are not available yet)</label>
+      <button class="btn primary" type="submit">Create group</button><div class="auth-error" id="groupCreateError" role="status"></div>
+    </form>
+  </div>
+  <div class="section-title"><div><h2>My groups</h2><p>Open a group to use its live chat or schedule a study session.</p></div></div>
+  <div id="myGroupsList" class="grid"><div class="empty">Loading your groups…</div></div>
+  <div class="section-title"><div><h2>Discover groups</h2><p>Join an available public study group.</p></div></div>
+  <div id="discoverGroupsList" class="grid"><div class="empty">Loading available groups…</div></div>
 </section>
 <!-- SESSIONS -->
 <section id="sessions" class="view">
-  <div class="section-title"><div><h2>Sessions</h2><p>Scheduled study sessions will appear here when session scheduling is implemented.</p></div></div>
-  <div class="panel"><div class="empty">No study sessions have been scheduled yet.</div></div>
+  <div class="section-title"><div><h2>Live study sessions</h2><p>Schedule a group session and join its video room when it is time.</p></div><button class="btn secondary small" type="button" onclick="loadStudySessions()">Refresh sessions</button></div>
+  <div class="panel" style="margin-bottom:18px">
+    <h3 style="margin-top:0;color:var(--navy)">Schedule a session</h3>
+    <form id="createSessionForm">
+      <div class="form-grid">
+        <div class="field"><label for="sessionGroup">Study group</label><select id="sessionGroup" required><option value="">Join or create a group first</option></select></div>
+        <div class="field"><label for="sessionTitle">Session title</label><input id="sessionTitle" maxlength="120" required placeholder="e.g. Financial Management revision"></div>
+        <div class="field"><label for="sessionStartsAt">Date and time</label><input id="sessionStartsAt" type="datetime-local" required></div>
+        <div class="field"><label for="sessionDuration">Duration</label><select id="sessionDuration"><option value="30">30 minutes</option><option value="60" selected>1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option></select></div>
+      </div>
+      <div class="field" style="margin-top:12px"><label for="sessionDescription">Agenda (optional)</label><textarea id="sessionDescription" maxlength="500" placeholder="What should participants prepare?"></textarea></div>
+      <button class="btn primary" type="submit" style="margin-top:12px">Schedule session</button><div class="auth-error" id="sessionCreateError" role="status"></div>
+    </form>
+  </div>
+  <div id="sessionList" class="grid"><div class="empty">Loading scheduled sessions…</div></div>
+  <p class="module" style="margin-top:14px">Video rooms open in a separate meeting tab. Only share the room link with the members of your study group; anyone who receives the link may be able to enter.</p>
 </section>
 <!-- RESOURCES -->
 <section id="resources" class="view">
@@ -376,15 +405,24 @@ body.auth-loading .session-loading{display:grid}
 </section>
 <!-- LIVE CHAT -->
 <section id="livechat" class="view">
-  <div class="section-title"><div><h2>Live chat</h2><p>Group conversations will appear here once chat is connected to Supabase.</p></div><span class="tag">NOT CONNECTED</span></div>
-  <div class="panel"><div id="liveMessages" class="empty">No conversations yet. Live chat is not connected in this prototype.</div>
-    <div style="display:flex;gap:10px;margin-top:14px"><input id="liveMsg" disabled placeholder="Live chat is not available yet" style="flex:1;border:1px solid #cfd9e3;border-radius:9px;padding:11px"><button class="btn primary" disabled>Send</button></div>
+  <div class="section-title"><div><h2>Group messaging</h2><p>Send messages to members of your study groups in real time.</p></div><span class="tag green">CONNECTED</span></div>
+  <div class="chat-layout">
+    <aside class="panel chat-groups"><h3 style="margin-top:0;color:var(--navy)">Your groups</h3><div id="chatGroupList"><div class="empty">Loading groups…</div></div><button class="btn secondary small" type="button" data-view="groups">Find study groups</button></aside>
+    <div class="panel chat-panel">
+      <div id="chatHeading" class="chat-heading">Choose a study group</div>
+      <div id="chatMessages" class="chat-messages" aria-live="polite"><div class="empty">Select one of your groups to open its conversation.</div></div>
+      <form id="chatSendForm" class="chat-send">
+        <input id="chatMessageInput" maxlength="2000" autocomplete="off" placeholder="Write a message…" disabled aria-label="Message">
+        <button id="chatSendButton" class="btn primary" type="submit" disabled>Send</button>
+      </form>
+      <div id="chatStatus" class="module" role="status"></div>
+    </div>
   </div>
 </section>
 <!-- LIVE VIDEO -->
 <section id="livevideo" class="view">
-  <div class="section-title"><div><h2>Live video</h2><p>Video rooms will be available after the conferencing feature is integrated.</p></div><span class="tag">NOT CONNECTED</span></div>
-  <div class="panel"><div class="empty">No live study rooms are available yet.</div></div>
+  <div class="section-title"><div><h2>Live study rooms</h2><p>Join scheduled video sessions with your study group.</p></div><button class="btn secondary small" data-view="sessions">Schedule a session</button></div>
+  <div id="liveSessionList" class="grid"><div class="empty">Loading live study rooms…</div></div>
 </section>
 </main>
 </div>
@@ -715,10 +753,220 @@ async function deleteStored(id) {
    if (fileError) console.warn('Resource record deleted, but file cleanup failed:', fileError.message);
    notify(fileError ? 'Resource record deleted; storage cleanup needs attention.' : 'Resource deleted');
    await loadStored();
+   await loadStudyGroups();
+   await loadStudySessions();
 }
 function filterCards(f) {
    drawResources(f)
 }
+
+let mabStudyGroups = [];
+let mabActiveChatGroup = null;
+let mabChatChannel = null;
+let mabSessionRows = [];
+const jitsiRoomUrl = room => 'https://meet.jit.si/' + encodeURIComponent(room);
+
+function renderGroupCards() {
+  const mine=document.getElementById('myGroupsList');
+  const discover=document.getElementById('discoverGroupsList');
+  const chatList=document.getElementById('chatGroupList');
+  const sessionGroup=document.getElementById('sessionGroup');
+  if(mine) mine.innerHTML=mabStudyGroups.length ? mabStudyGroups.map(g=>`
+    <article class="card"><span class="tag green">MEMBER</span><h3>${esc(g.name)}</h3><p>${esc(g.description||'Study group')}</p>
+    <p class="module">${Number(g.member_count)||'—'} members • ${g.is_private?'Private':'Public'}</p>
+    <div class="actions"><button class="btn primary small" type="button" data-open-group="${esc(g.id)}">Open chat</button><button class="btn secondary small" type="button" data-schedule-group="${esc(g.id)}">Schedule session</button></div></article>`).join('') : '<div class="empty">You have not joined a study group yet. Create one or join a public group below.</div>';
+  if(discover) discover.innerHTML=mabDiscoverGroups.length ? mabDiscoverGroups.map(g=>`
+    <article class="card"><span class="tag">PUBLIC GROUP</span><h3>${esc(g.name)}</h3><p>${esc(g.description||'No description provided.')}</p>
+    <button class="btn secondary small" type="button" data-join-group="${esc(g.id)}">Join group</button></article>`).join('') : '<div class="empty">No public groups are available right now.</div>';
+  if(chatList) chatList.innerHTML=mabStudyGroups.length ? mabStudyGroups.map(g=>`
+    <button type="button" class="group-chat-link ${mabActiveChatGroup===g.id?'active':''}" data-chat-group="${esc(g.id)}"><span>${esc(g.name)}</span><span aria-hidden="true">›</span></button>`).join('') : '<div class="module">Join a study group to start messaging.</div>';
+  if(sessionGroup) sessionGroup.innerHTML='<option value="">Select a study group…</option>'+mabStudyGroups.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('');
+}
+let mabDiscoverGroups=[];
+async function loadStudyGroups() {
+  if(!currentUser)return;
+  const mine=document.getElementById('myGroupsList');
+  if(mine)mine.innerHTML='<div class="empty">Loading your groups…</div>';
+  const membership=await mabSupabase.from('group_members').select('group_id,role').eq('student_id',currentUser.id);
+  if(membership.error)throw membership.error;
+  const ids=(membership.data||[]).map(x=>x.group_id);
+  let groups=[];
+  if(ids.length){
+    const result=await mabSupabase.from('study_groups').select('id,name,description,max_members,is_private,created_by,created_at').in('id',ids).order('created_at',{ascending:false});
+    if(result.error)throw result.error;
+    groups=result.data||[];
+  }
+  mabStudyGroups=groups.map(g=>({...g,member_count:null}));
+  const publicResult=await mabSupabase.from('study_groups').select('id,name,description,max_members,is_private,created_by,created_at').eq('is_private',false).order('created_at',{ascending:false}).limit(50);
+  if(publicResult.error)throw publicResult.error;
+  const mineIds=new Set(ids);
+  mabDiscoverGroups=(publicResult.data||[]).filter(g=>!mineIds.has(g.id));
+  renderGroupCards();
+  if(mabActiveChatGroup&&!ids.includes(mabActiveChatGroup)){
+    if(mabChatChannel){await mabSupabase.removeChannel(mabChatChannel);mabChatChannel=null;}
+    mabActiveChatGroup=null;
+    document.getElementById('chatHeading').textContent='Choose a study group';
+    document.getElementById('chatMessages').innerHTML='<div class="empty">Select one of your groups to open its conversation.</div>';
+    document.getElementById('chatMessageInput').disabled=true;
+    document.getElementById('chatSendButton').disabled=true;
+  }
+}
+async function createStudyGroup(event){
+  event.preventDefault();
+  const errorEl=document.getElementById('groupCreateError');
+  const name=document.getElementById('newGroupName').value.trim();
+  const description=document.getElementById('newGroupDescription').value.trim();
+  const maxMembers=Number(document.getElementById('newGroupCapacity').value);
+  const isPrivate=document.getElementById('newGroupPrivate').checked;
+  errorEl.textContent='';
+  if(name.length<3){errorEl.textContent='Group name must contain at least 3 characters.';return;}
+  if(isPrivate){errorEl.textContent='Private groups are temporarily disabled until invitation controls are added. Create a public group for now.';return;}
+  const created=await mabSupabase.from('study_groups').insert({name,description:description||null,created_by:currentUser.id,max_members:maxMembers,is_private:false}).select('id').single();
+  if(created.error){errorEl.textContent='Could not create group: '+created.error.message;return;}
+  const joined=await mabSupabase.from('group_members').insert({group_id:created.data.id,student_id:currentUser.id,role:'admin'});
+  if(joined.error){
+    await mabSupabase.from('study_groups').delete().eq('id',created.data.id).eq('created_by',currentUser.id);
+    errorEl.textContent='The group was created but membership could not be added: '+joined.error.message;return;
+  }
+  event.target.reset();
+  notify('Study group created.');
+  await loadStudyGroups();
+  await openGroupChat(created.data.id);
+}
+async function joinStudyGroup(id){
+  const button=document.querySelector('[data-join-group="'+CSS.escape(id)+'"]');
+  if(button)button.disabled=true;
+  const {error}=await mabSupabase.from('group_members').insert({group_id:id,student_id:currentUser.id});
+  if(error){
+    if(button)button.disabled=false;
+    notify(error.code==='23505'?'You are already a member of this group.':'Could not join group: '+error.message);
+    return;
+  }
+  notify('You joined the study group.');
+  await loadStudyGroups();
+}
+async function loadChatMessages(groupId){
+  const host=document.getElementById('chatMessages');
+  const {data,error}=await mabSupabase.from('messages').select('id,group_id,sender_id,message_text,created_at').eq('group_id',groupId).order('created_at',{ascending:true}).limit(100);
+  if(error){host.innerHTML='<div class="empty">Could not load messages: '+esc(error.message)+'</div>';return;}
+  const senderIds=[...new Set((data||[]).map(m=>m.sender_id))];
+  let names=new Map();
+  if(senderIds.length){
+    const people=await mabSupabase.from('profiles').select('id,first_name,last_name,preferred_name').in('id',senderIds);
+    if(!people.error)names=new Map((people.data||[]).map(p=>[p.id,p.preferred_name||[p.first_name,p.last_name].filter(Boolean).join(' ')]));
+  }
+  host.innerHTML=data?.length?data.map(m=>{
+    const mine=m.sender_id===currentUser.id;
+    const sender=mine?'You':(names.get(m.sender_id)||'Group member');
+    const time=m.created_at?new Date(m.created_at).toLocaleString():'';
+    return `<div class="chat-bubble ${mine?'mine':''}"><b>${esc(sender)}</b><div>${esc(m.message_text)}</div><small>${esc(time)}</small></div>`;
+  }).join(''):'<div class="empty">No messages yet. Start the conversation.</div>';
+  host.scrollTop=host.scrollHeight;
+}
+async function openGroupChat(groupId){
+  const group=mabStudyGroups.find(g=>g.id===groupId);
+  if(!group)return;
+  if(mabChatChannel){await mabSupabase.removeChannel(mabChatChannel);mabChatChannel=null;}
+  mabActiveChatGroup=groupId;
+  document.getElementById('chatHeading').textContent=group.name+' — group chat';
+  document.getElementById('chatMessageInput').disabled=false;
+  document.getElementById('chatSendButton').disabled=false;
+  document.getElementById('chatStatus').textContent='Connecting to live chat…';
+  renderGroupCards();
+  await loadChatMessages(groupId);
+  mabChatChannel=mabSupabase.channel('mab-group-chat-'+groupId)
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'group_id=eq.'+groupId},payload=>{
+      if(payload?.new?.group_id===mabActiveChatGroup)loadChatMessages(groupId);
+    })
+    .subscribe(status=>{
+      document.getElementById('chatStatus').textContent=status==='SUBSCRIBED'?'Live chat connected.':status==='CHANNEL_ERROR'?'Live updates could not connect. Refresh to retry.':'Connecting…';
+    });
+}
+async function sendGroupMessage(event){
+  event.preventDefault();
+  const input=document.getElementById('chatMessageInput');
+  const text=input.value.trim();
+  if(!mabActiveChatGroup||!text)return;
+  if(text.length>2000)return notify('Messages must be 2,000 characters or fewer.');
+  input.disabled=true;document.getElementById('chatSendButton').disabled=true;
+  const {error}=await mabSupabase.from('messages').insert({group_id:mabActiveChatGroup,sender_id:currentUser.id,message_text:text});
+  input.disabled=false;document.getElementById('chatSendButton').disabled=false;
+  if(error){notify('Message could not be sent: '+error.message);return;}
+  input.value='';
+  await loadChatMessages(mabActiveChatGroup);
+  input.focus();
+}
+async function createStudySession(event){
+  event.preventDefault();
+  const errorEl=document.getElementById('sessionCreateError');
+  const groupId=document.getElementById('sessionGroup').value;
+  const title=document.getElementById('sessionTitle').value.trim();
+  const startsValue=document.getElementById('sessionStartsAt').value;
+  const startsAt=new Date(startsValue);
+  const duration=Number(document.getElementById('sessionDuration').value);
+  const description=document.getElementById('sessionDescription').value.trim();
+  errorEl.textContent='';
+  if(!mabStudyGroups.some(g=>g.id===groupId)){errorEl.textContent='Choose one of your study groups.';return;}
+  if(!title||!startsValue||Number.isNaN(startsAt.getTime())||startsAt.getTime()<=Date.now()){errorEl.textContent='Enter a valid future date and time.';return;}
+  const room='mab-'+crypto.randomUUID().replaceAll('-','');
+  const {error}=await mabSupabase.from('study_sessions').insert({group_id:groupId,host_id:currentUser.id,title,description:description||null,starts_at:startsAt.toISOString(),duration_minutes:duration,meeting_room:room});
+  if(error){errorEl.textContent='Could not schedule session: '+error.message;return;}
+  event.target.reset();
+  notify('Study session scheduled.');
+  await loadStudySessions();
+}
+async function loadStudySessions(){
+  const host=document.getElementById('sessionList');
+  const liveHost=document.getElementById('liveSessionList');
+  if(!currentUser)return;
+  if(!mabStudyGroups.length){
+    const empty='<div class="empty">Join or create a study group before scheduling a live session.</div>';
+    if(host)host.innerHTML=empty;if(liveHost)liveHost.innerHTML=empty;return;
+  }
+  const ids=mabStudyGroups.map(g=>g.id);
+  const {data,error}=await mabSupabase.from('study_sessions').select('id,group_id,host_id,title,description,starts_at,duration_minutes,meeting_room,status,created_at').in('group_id',ids).order('starts_at',{ascending:true});
+  if(error){const message='<div class="empty">Could not load sessions: '+esc(error.message)+'</div>';if(host)host.innerHTML=message;if(liveHost)liveHost.innerHTML=message;return;}
+  mabSessionRows=data||[];
+  const groupNames=new Map(mabStudyGroups.map(g=>[g.id,g.name]));
+  const render=(s)=>{
+    const start=new Date(s.starts_at),end=new Date(start.getTime()+Number(s.duration_minutes)*60000);
+    const now=Date.now();
+    const state=s.status==='cancelled'?'Cancelled':s.status==='ended'||end.getTime()<now?'Completed':start.getTime()<=now?'In progress':'Upcoming';
+    const canHost=s.host_id===currentUser.id;
+    return `<article class="card session-card"><span class="tag ${state==='In progress'?'green':state==='Cancelled'?'amber':''}">${state.toUpperCase()}</span><h3>${esc(s.title)}</h3><p>${esc(groupNames.get(s.group_id)||'Study group')}</p><p class="session-meta">${esc(start.toLocaleString())} • ${Number(s.duration_minutes)} minutes</p>${s.description?`<p>${esc(s.description)}</p>`:''}<div class="actions"><button class="btn primary small" type="button" data-join-session="${esc(s.id)}" ${s.status==='cancelled'?'disabled':''}>Join video room</button>${canHost&&s.status!=='cancelled'?'<button class="btn secondary small" type="button" data-cancel-session="'+esc(s.id)+'">Cancel session</button>':''}</div></article>`;
+  };
+  const active=mabSessionRows.filter(s=>s.status!=='cancelled'&&new Date(s.starts_at).getTime()+Number(s.duration_minutes)*60000>Date.now());
+  if(host)host.innerHTML=mabSessionRows.length?mabSessionRows.map(render).join(''):'<div class="empty">No sessions scheduled yet. Create one for your study group.</div>';
+  if(liveHost)liveHost.innerHTML=active.length?active.map(render).join(''):'<div class="empty">No upcoming or active sessions. Schedule one from the Sessions page.</div>';
+}
+async function joinStudySession(id){
+  const s=mabSessionRows.find(x=>x.id===id);
+  if(!s)return notify('Session not found. Refresh the sessions list.');
+  window.open(jitsiRoomUrl(s.meeting_room),'_blank','noopener,noreferrer');
+}
+async function cancelStudySession(id){
+  if(!confirm('Cancel this study session?'))return;
+  const {error}=await mabSupabase.from('study_sessions').update({status:'cancelled'}).eq('id',id).eq('host_id',currentUser.id);
+  if(error)return notify('Could not cancel session: '+error.message);
+  notify('Session cancelled.');
+  await loadStudySessions();
+}
+document.getElementById('createGroupForm').addEventListener('submit',createStudyGroup);
+document.getElementById('createSessionForm').addEventListener('submit',createStudySession);
+document.getElementById('chatSendForm').addEventListener('submit',sendGroupMessage);
+document.addEventListener('click',event=>{
+  const open=event.target.closest('[data-open-group],[data-chat-group]');
+  if(open){showView('livechat');openGroupChat(open.dataset.openGroup||open.dataset.chatGroup);return;}
+  const join=event.target.closest('[data-join-group]');
+  if(join){joinStudyGroup(join.dataset.joinGroup);return;}
+  const schedule=event.target.closest('[data-schedule-group]');
+  if(schedule){showView('sessions');document.getElementById('sessionGroup').value=schedule.dataset.scheduleGroup;document.getElementById('sessionTitle').focus();return;}
+  const joinSession=event.target.closest('[data-join-session]');
+  if(joinSession){joinStudySession(joinSession.dataset.joinSession);return;}
+  const cancel=event.target.closest('[data-cancel-session]');
+  if(cancel){cancelStudySession(cancel.dataset.cancelSession);}
+});
+
 document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
 function showView(id) {
    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -727,6 +975,9 @@ function showView(id) {
    if (id === 'moderation' && currentUser) loadModerationQueue();
    if (id === 'resources' && currentUser) loadStored().catch(e => notify('Could not refresh resources: ' + e.message));
    if (id === 'buddies' && currentUser) loadBuddyMatches();
+   if (['groups','livechat','sessions','livevideo'].includes(id) && currentUser) {
+      loadStudyGroups().then(()=>loadStudySessions()).catch(error=>notify('Could not load group activity: '+error.message));
+   }
    window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function notify(msg) {
