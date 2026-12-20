@@ -885,16 +885,50 @@ async function openGroupChat(groupId){
 async function sendGroupMessage(event){
   event.preventDefault();
   const input=document.getElementById('chatMessageInput');
-  const text=input.value.trim();
-  if(!mabActiveChatGroup||!text)return;
-  if(text.length>2000)return notify('Messages must be 2,000 characters or fewer.');
-  input.disabled=true;document.getElementById('chatSendButton').disabled=true;
-  const {error}=await mabSupabase.from('messages').insert({group_id:mabActiveChatGroup,sender_id:currentUser.id,message_text:text});
-  input.disabled=false;document.getElementById('chatSendButton').disabled=false;
-  if(error){notify('Message could not be sent: '+error.message);return;}
-  input.value='';
-  await loadChatMessages(mabActiveChatGroup);
-  input.focus();
+  const sendButton=document.getElementById('chatSendButton');
+  const messageText=input.value.trim();
+  const groupId=mabActiveChatGroup;
+  if(!groupId||!messageText)return;
+  if(messageText.length>2000)return notify('Messages must be 2,000 characters or fewer.');
+  input.disabled=true;sendButton.disabled=true;
+  try{
+    const {data:sessionData,error:sessionError}=await mabSupabase.auth.getSession();
+    if(sessionError)throw sessionError;
+    const session=sessionData?.session;
+    if(!session?.access_token||!session.user?.id)throw new Error('Your sign-in session has expired. Please sign in again.');
+    const {data:userData,error:userError}=await mabSupabase.auth.getUser(session.access_token);
+    if(userError)throw userError;
+    const authenticatedId=userData?.user?.id;
+    if(!authenticatedId||authenticatedId!==session.user.id||authenticatedId!==currentUser?.id){
+      throw new Error('Your active account session changed. Refresh the page and sign in again.');
+    }
+    const {data:membership,error:membershipError}=await mabSupabase.from('group_members')
+      .select('group_id').eq('group_id',groupId).eq('student_id',authenticatedId).maybeSingle();
+    if(membershipError)throw membershipError;
+    if(!membership){
+      await loadStudyGroups();
+      throw new Error('Your account is not listed as a member of this group. The group list has been refreshed; open a group you belong to.');
+    }
+    const {error}=await mabSupabase.from('messages').insert({
+      group_id:groupId,sender_id:authenticatedId,message_text:messageText
+    });
+    if(error){
+      if(error.code==='42501'){
+        await loadStudyGroups();
+        throw new Error('The database rejected this message. Your group membership was checked and the group list has been refreshed. Reopen the group and try again.');
+      }
+      throw error;
+    }
+    input.value='';
+    await loadChatMessages(groupId);
+    input.focus();
+  }catch(error){
+    console.error('Group message send failed:',{groupId,error:error.message});
+    notify('Message could not be sent: '+error.message);
+  }finally{
+    input.disabled=!mabActiveChatGroup;
+    sendButton.disabled=!mabActiveChatGroup;
+  }
 }
 async function createStudySession(event){
   event.preventDefault();
