@@ -46,7 +46,7 @@ for (const [i,r] of rows.entries()) {
   const line=i+2;
   for (const k of required) if (!r[k]) errors.push(`Row ${line}: missing ${k}.`);
   if (!r.qualification_code || !r.qualification_name || !r.college_name || !r.module_code) continue;
-  if (!["compulsory","elective"].includes(r.selection_type)) errors.push(`Row ${line}: selection_type must be compulsory or elective.`);
+  if (!["compulsory","elective"].includes(r.selection_type)) errors.push(`Row ${line}: selection_type must be compulsory or elective.`);\n  for (const field of ["academic_year","study_level","group_select_count"]) if (r[field] && !/^\\d+$/.test(r[field])) errors.push(`Row ${line}: ${field} must be a whole number.`);
   if (!["yes","no"].includes(r.source_checked)) errors.push(`Row ${line}: source_checked must be yes or no.`);
   if (!["verified","pending_review"].includes(r.verification_status)) errors.push(`Row ${line}: verification_status must be verified or pending_review.`);
   let host="";
