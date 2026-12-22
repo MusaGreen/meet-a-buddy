@@ -1649,11 +1649,6 @@ async function removePhoto() {
    }
 }
 
-function esc(value) {
- return String(value == null ? "" : value).replace(/[&<>"']/g, character => ({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- })[character]);
-}
 async function submitStudentIssue(event){
  event.preventDefault();
  if(!currentUser||!currentUser.id)return notify("Please sign in again before submitting a report.");
