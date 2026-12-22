@@ -119,7 +119,7 @@
             <li>Universities and universities of technology</li>
             <li>Education departments, NGOs and other education organisations</li>
           </ul>
-          <p>Students will continue to use Meet-A-Buddy free of charge. Partnership enquiries are stored securely and can only be reviewed by authorised Meet-A-Buddy moderators.</p>
+          <p>Students will continue to use Meet-A-Buddy free of charge. Partnership inquiries are stored securely and can only be reviewed by the Meet-A-Buddy platform owner.</p>
         </div>
         <div class="partnership-card">
           <form class="partnership-form" id="partnershipForm">
@@ -140,7 +140,7 @@
             <div class="field"><label for="partnershipEmail">Work email address</label><input id="partnershipEmail" name="contact_email" type="email" maxlength="254" autocomplete="email" required></div>
             <div class="field"><label for="partnershipMessage">How would you like to partner with Meet-A-Buddy?</label><textarea id="partnershipMessage" name="message" minlength="20" maxlength="4000" required placeholder="Tell us about your institution and the kind of collaboration you have in mind."></textarea></div>
             <div class="hp-field" aria-hidden="true"><label for="partnershipWebsite">Leave this field blank</label><input id="partnershipWebsite" name="website" type="text" tabindex="-1" autocomplete="off"></div>
-            <p class="partnership-note">Your details will be stored in Meet-A-Buddy and visible only to authorised moderators for partnership follow-up.</p>
+            <p class="partnership-note">Your details will be stored securely in Meet-A-Buddy and reviewed only by the platform owner for partnership follow-up.</p>
             <div class="partnership-status" id="partnershipStatus" role="status" aria-live="polite"></div>
             <button class="btn btn-primary" id="partnershipSubmit" type="submit">Submit partnership enquiry</button>
           </form>
@@ -278,7 +278,7 @@
         });
         if (error) throw error;
         $('partnershipForm').reset();
-        status.textContent = 'Thank you. Your partnership enquiry has been received and stored securely in Meet-A-Buddy. An authorised team member can review it.';
+        status.textContent = 'Thank you. Your partnership enquiry has been received and stored securely in Meet-A-Buddy. The Meet-A-Buddy team will review it.';
       } catch (error) {
         status.textContent = 'We could not submit your enquiry. Please check your details and try again.';
         console.error('Partnership enquiry submission failed:', error);
