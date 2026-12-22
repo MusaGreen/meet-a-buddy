@@ -78,6 +78,7 @@ body.signed-out .auth{display:grid}body.signed-out .app{display:none}
 body.auth-loading .auth,body.auth-loading .app{display:none}
 .session-loading{position:fixed;inset:0;z-index:80;display:none;place-items:center;background:#f5f8fc;color:var(--navy);font-weight:600}
 body.auth-loading .session-loading{display:grid}
+body.session-error .session-loading{display:grid}body.session-error .app,body.session-error .auth{display:none}
 .session-loading-inner{display:grid;justify-items:center;gap:14px}
 .session-spinner{width:34px;height:34px;border:3px solid #d8e2ee;border-top-color:var(--teal);border-radius:50%;animation:session-spin .8s linear infinite}
 @keyframes session-spin{to{transform:rotate(360deg)}}
@@ -1641,41 +1642,59 @@ async function removePhoto() {
    }
 }
 setDegree(degreeId);
-(async function initializeMeetABuddy() {
+function showSessionRestoreError(error) {
+   console.error('Meet-A-Buddy session restoration failed:', error);
+   document.body.classList.remove('auth-loading', 'signed-out');
+   document.body.classList.add('session-error');
+   const host = document.querySelector('.session-loading-inner');
+   host.innerHTML = '';
+   const message = document.createElement('span');
+   message.textContent = 'Your sign-in could not be fully restored. Your account has not been signed out. Please retry.';
+   const detail = document.createElement('small');
+   detail.textContent = error?.message || 'A startup check did not complete.';
+   detail.style.maxWidth = 'min(520px, 90vw)';
+   detail.style.textAlign = 'center';
+   const retry = document.createElement('button');
+   retry.className = 'btn primary';
+   retry.type = 'button';
+   retry.textContent = 'Retry session restoration';
+   retry.addEventListener('click', initializeMeetABuddy);
+   host.append(message, detail, retry);
+}
+async function initializeMeetABuddy() {
+   document.body.classList.remove('session-error', 'signed-out');
+   document.body.classList.add('auth-loading');
+   const host = document.querySelector('.session-loading-inner');
+   host.innerHTML = '<div class="session-spinner" aria-hidden="true"></div><span>Restoring your study space…</span>';
    try {
       const { data, error } = await mabSupabase.auth.getSession();
-      if (error) console.error('Could not restore Supabase session:', error);
-      syncRouteAuthCookie(data?.session || null);
-      if (data?.session?.user) {
-         try { await startSession(data.session.user); }
-         catch (profileError) {
-            console.error('Profile initialization failed:', profileError);
-            document.body.classList.remove('auth-loading');
-            document.body.classList.add('signed-out');
-            showAuth('login');
-            notify('Signed in, but profile could not load: ' + profileError.message);
-         }
-      } else {
-         document.body.classList.remove('auth-loading');
+      if (error) throw error;
+      const session = data?.session || null;
+      syncRouteAuthCookie(session);
+      if (!session?.user) {
+         document.body.classList.remove('auth-loading', 'session-error');
          document.body.classList.add('signed-out');
          showAuth('login');
+         return;
       }
+      // A valid session is not a sign-out. If profile or startup checks fail,
+      // keep the session and show a recoverable initialization error instead.
+      await startSession(session.user);
    } catch (sessionError) {
-      console.error('Session restoration failed:', sessionError);
-      syncRouteAuthCookie(null);
-      document.body.classList.remove('auth-loading');
+      showSessionRestoreError(sessionError);
+   }
+}
+mabSupabase.auth.onAuthStateChange((event, session) => {
+   syncRouteAuthCookie(session);
+   if (event === 'SIGNED_OUT') {
+      currentUser = null; currentAuthUser = null; storedItems = [];
+      document.body.classList.remove('auth-loading', 'session-error');
       document.body.classList.add('signed-out');
       showAuth('login');
+      drawResources();
    }
-   mabSupabase.auth.onAuthStateChange((event, session) => {
-      syncRouteAuthCookie(session);
-      if (event === 'SIGNED_OUT') {
-         currentUser = null; currentAuthUser = null; storedItems = [];
-         document.body.classList.remove('auth-loading');
-         document.body.classList.add('signed-out'); showAuth('login'); drawResources();
-      }
-   });
-})();
+});
+initializeMeetABuddy();
 </script>
 </body>
 </html>
