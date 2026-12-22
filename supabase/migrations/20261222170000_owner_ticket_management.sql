@@ -1,5 +1,4 @@
 create schema if not exists private;
-revoke all on schema private from public, anon, authenticated;
 grant usage on schema private to authenticated;
 create table if not exists private.platform_owners (
  user_id uuid primary key references auth.users(id) on delete cascade,
