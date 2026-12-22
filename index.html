@@ -142,7 +142,7 @@
             <div class="hp-field" aria-hidden="true"><label for="partnershipWebsite">Leave this field blank</label><input id="partnershipWebsite" name="website" type="text" tabindex="-1" autocomplete="off"></div>
             <p class="partnership-note">Your details will be stored securely in Meet-A-Buddy and reviewed only by the platform owner for partnership follow-up.</p>
             <div class="partnership-status" id="partnershipStatus" role="status" aria-live="polite"></div>
-            <button class="btn btn-primary" id="partnershipSubmit" type="submit">Submit partnership enquiry</button>
+            <button class="btn btn-primary" id="partnershipSubmit" type="submit">Submit partnership inquiry</button>
           </form>
         </div>
       </div>
@@ -261,11 +261,11 @@
       event.preventDefault();
       const button = $('partnershipSubmit');
       const status = $('partnershipStatus');
-      if ($('partnershipWebsite').value.trim()) { status.textContent = 'Your enquiry could not be submitted.'; return; }
+      if ($('partnershipWebsite').value.trim()) { status.textContent = 'Your inquiry could not be submitted.'; return; }
       const message = $('partnershipMessage').value.trim();
       if (message.length < 20) { status.textContent = 'Please provide at least 20 characters in your message.'; return; }
       button.disabled = true;
-      status.textContent = 'Submitting your enquiry…';
+      status.textContent = 'Submitting your inquiry…';
       try {
         const { error } = await supabaseClient.from('partnership_inquiries').insert({
           institution_name: $('partnershipInstitution').value.trim(),
@@ -278,10 +278,10 @@
         });
         if (error) throw error;
         $('partnershipForm').reset();
-        status.textContent = 'Thank you. Your partnership enquiry has been received and stored securely in Meet-A-Buddy. The Meet-A-Buddy team will review it.';
+        status.textContent = 'Thank you. Your partnership inquiry has been received and stored securely in Meet-A-Buddy. The Meet-A-Buddy team will review it.';
       } catch (error) {
-        status.textContent = 'We could not submit your enquiry. Please check your details and try again.';
-        console.error('Partnership enquiry submission failed:', error);
+        status.textContent = 'We could not submit your inquiry. Please check your details and try again.';
+        console.error('Partnership inquiry submission failed:', error);
       } finally {
         button.disabled = false;
       }
