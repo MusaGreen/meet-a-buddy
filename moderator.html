@@ -16,7 +16,7 @@ input{padding:11px;border:1px solid #cfd9e3;border-radius:8px;font:inherit}
 button{font:inherit;cursor:pointer}.btn{border:0;border-radius:8px;padding:10px 15px;font-weight:600}.primary{background:var(--teal);color:#fff}.secondary{background:#e8eef5;color:var(--navy)}.logout{border:1px solid #cfd9e3;background:#fff;color:var(--navy);padding:8px 12px;border-radius:8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin:16px 0 28px}
 .card,.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}.card h3{margin:10px 0 6px}.card p{overflow-wrap:anywhere}
-.tag{display:inline-block;padding:4px 9px;border-radius:999px;background:#fdf1df;color:#a3640a;font-size:12px;font-weight:700}
+.tag{display:inline-block;padding:4px 9px;border-radius:999px;background:#fdf1df;color:#a3640a;font-size:12px;font-weight:700}.status-select{padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit;margin:4px 4px 0 0}.message-body{white-space:pre-wrap;overflow-wrap:anywhere}
 .small{font-size:14px;padding:8px 12px;margin:4px 4px 0 0}.notice{padding:14px;border-radius:10px;background:#e8eef5;color:var(--navy);margin:18px 0}
 .error{color:#b42318;min-height:20px;font-size:14px}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--navy);color:white;padding:12px 18px;border-radius:9px;display:none;z-index:10;max-width:90%;text-align:center}
 a{color:var(--teal)}[hidden]{display:none!important}
@@ -45,7 +45,7 @@ a{color:var(--teal)}[hidden]{display:none!important}
   <div id="accessNotice" class="notice">Checking moderator authorisation…</div>
   <div style="display:flex;justify-content:flex-end"><button id="refreshButton" class="btn secondary" type="button">Refresh queues</button></div>
   <h2>Module verification</h2><div id="moduleQueue" class="grid"><div class="panel">Loading…</div></div>
-  <h2>Resource moderation</h2><div id="resourceQueue" class="grid"><div class="panel">Loading…</div></div>
+  <h2>Resource moderation</h2><div id="resourceQueue" class="grid"><div class="panel">Loading…</div></div>\n  <h2>Partnership enquiries</h2><p>Review enquiries submitted by schools, colleges, universities and education organisations.</p><div id="partnershipQueue" class="grid"><div class="panel">Loading…</div></div>
  </main>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -70,7 +70,7 @@ async function showDashboard(){
  el("accessNotice").textContent="Moderator access confirmed. Review actions are available to authorised moderators only.";
  await refreshQueues();return true;
 }
-async function refreshQueues(){await Promise.all([loadModuleQueue(),loadResourceQueue()]);}
+async function refreshQueues(){await Promise.all([loadModuleQueue(),loadResourceQueue(),loadPartnershipQueue()]);}
 async function loadModuleQueue(){
  const host=el("moduleQueue");
  const result=await client.from("module_submissions").select("id,module_code,module_name,created_at").eq("status","pending").order("created_at");
@@ -100,6 +100,28 @@ async function loadResourceQueue(){
  const codes=new Map(rows.map(function(m){return [m.id,m.module_code];}));
  host.innerHTML=resourceItems.map(function(r){return '<article class="card"><span class="tag">PENDING REVIEW</span><h3>'+esc(r.title)+'</h3><p><b>'+esc(codes.get(r.module_id)||"Unknown module")+'</b> · '+esc(r.file_type||"File")+' · '+(Number(r.file_size||0)/1048576).toFixed(1)+' MB</p><p>'+esc(r.description||"")+'</p><p>Submitted: '+esc(new Date(r.created_at).toLocaleString())+'</p><button class="btn secondary small" data-resource-action="open" data-id="'+esc(r.id)+'">Open for review</button><button class="btn primary small" data-resource-action="approved" data-id="'+esc(r.id)+'">Approve</button><button class="btn secondary small" data-resource-action="rejected" data-id="'+esc(r.id)+'">Reject</button></article>';}).join("");
 }
+async function loadPartnershipQueue(){
+ const host=el("partnershipQueue");
+ const result=await client.from("partnership_inquiries").select("id,institution_name,institution_type,contact_name,contact_email,contact_role,message,status,created_at").order("created_at",{ascending:false});
+ if(result.error){host.innerHTML='<div class="panel">Could not load partnership enquiries: '+esc(result.error.message)+'</div>';return;}
+ const data=result.data||[];
+ if(!data.length){host.innerHTML='<div class="panel">There are no partnership enquiries yet.</div>';return;}
+ const labels={high_school:"High school",tvET_college:"TVET college",university:"University",university_of_technology:"University of technology",education_organisation:"Education organisation / department",other:"Other"};
+ host.innerHTML=data.map(function(item){
+  return '<article class="card"><span class="tag">'+esc(item.status.toUpperCase())+'</span><h3>'+esc(item.institution_name)+'</h3><p><b>'+esc(labels[item.institution_type]||item.institution_type)+'</b></p><p><b>Contact:</b> '+esc(item.contact_name)+(item.contact_role?' · '+esc(item.contact_role):'')+'</p><p><b>Email:</b> <a href="mailto:'+encodeURIComponent(item.contact_email)+'">'+esc(item.contact_email)+'</a></p><p><b>Submitted:</b> '+esc(new Date(item.created_at).toLocaleString())+'</p><div class="panel message-body">'+esc(item.message)+'</div><label class="field">Update status<select class="status-select" data-inquiry-status="'+esc(item.id)+'"><option value="new" '+(item.status==="new"?"selected":"")+'>New</option><option value="reviewed" '+(item.status==="reviewed"?"selected":"")+'>Reviewed</option><option value="contacted" '+(item.status==="contacted"?"selected":"")+'>Contacted</option><option value="closed" '+(item.status==="closed"?"selected":"")+'>Closed</option></select></label></article>';
+ }).join("");
+}
+async function updatePartnershipStatus(id,status){
+ if(["new","reviewed","contacted","closed"].indexOf(status)<0)return;
+ const result=await client.from("partnership_inquiries").update({status:status}).eq("id",id);
+ if(result.error){notify("Could not update enquiry: "+result.error.message);return;}
+ notify("Partnership enquiry marked "+status+".");await loadPartnershipQueue();
+}
+el("partnershipQueue").addEventListener("change",async function(event){
+ const select=event.target.closest("select[data-inquiry-status]");if(!select)return;
+ const id=select.dataset.inquiryStatus;const status=select.value;select.disabled=true;
+ try{await updatePartnershipStatus(id,status);}catch(error){notify("Status update failed: "+error.message);}finally{select.disabled=false;}
+});
 async function reviewResource(id){
  const item=resourceItems.find(function(r){return String(r.id)===String(id);});if(!item)return notify("Resource not found. Refresh the queue.");
  const result=await client.storage.from("study-resources").createSignedUrl(item.file_path,60);
