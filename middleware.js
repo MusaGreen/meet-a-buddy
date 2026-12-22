@@ -6,7 +6,7 @@ const COOKIE_NAME = 'mab-access-token';
 const PRIVATE_PATHS = new Set(['/app', '/app.html']);
 
 export const config = {
-  matcher: ['/', '/app', '/app.html'],
+  matcher: ['/', '/app', '/app.html', '/owner.html'],
 };
 
 function readCookie(request, name) {
