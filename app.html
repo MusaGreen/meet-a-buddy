@@ -538,6 +538,7 @@ async function loadBuddyMatches() {
 }
 let currentFilter = 'all', storedItems = [], moderationItems = [];
 let availableProfileModules = [], selectedProfileModules = [];
+let profileModulesReadyFor = null, profileModulesLoadGeneration = 0;
 let allApprovedModules = [];
 let qualificationModuleIds = null;
 async function refreshQualificationModuleOptions() {
@@ -847,15 +848,16 @@ async function joinStudyGroup(id){
 }
 async function loadChatMessages(groupId){
   const host=document.getElementById('chatMessages');
-  const {data,error}=await mabSupabase.from('messages').select('id,group_id,sender_id,message_text,created_at').eq('group_id',groupId).order('created_at',{ascending:true}).limit(100);
+  const {data,error}=await mabSupabase.from('messages').select('id,group_id,sender_id,message_text,created_at').eq('group_id',groupId).order('created_at',{ascending:false}).limit(100);
   if(error){host.innerHTML='<div class="empty">Could not load messages: '+esc(error.message)+'</div>';return;}
-  const senderIds=[...new Set((data||[]).map(m=>m.sender_id))];
+  const messages=(data||[]).slice().reverse();
+  const senderIds=[...new Set(messages.map(m=>m.sender_id))];
   let names=new Map();
   if(senderIds.length){
     const people=await mabSupabase.from('profiles').select('id,first_name,last_name,preferred_name').in('id',senderIds);
     if(!people.error)names=new Map((people.data||[]).map(p=>[p.id,p.preferred_name||[p.first_name,p.last_name].filter(Boolean).join(' ')]));
   }
-  host.innerHTML=data?.length?data.map(m=>{
+  host.innerHTML=messages.length?messages.map(m=>{
     const mine=m.sender_id===currentUser.id;
     const sender=mine?'You':(names.get(m.sender_id)||'Group member');
     const time=m.created_at?new Date(m.created_at).toLocaleString():'';
@@ -1496,6 +1498,7 @@ document.getElementById('profileForm').addEventListener('submit', async e => {
    if (v('pfStudent') && !/^\d{6,10}$/.test(v('pfStudent'))) return err.textContent = 'Student number must be 6–10 digits.';
    const gradYear = v('pfGraduationYear');
    if (gradYear && (!/^\d{4}$/.test(gradYear) || Number(gradYear) < 2026 || Number(gradYear) > 2045)) return err.textContent = 'Enter an expected graduation year between 2026 and 2045.';
+   if (!currentUser?.id || profileModulesReadyFor !== currentUser.id) return err.textContent = 'Your modules are still loading or could not be loaded. Reopen Profile and try again before saving.';
    err.textContent = 'Saving profile…';
    try {
       const selectedCollege = academicColleges.find(item => item.id === document.getElementById('pfCollege').value);
@@ -1519,16 +1522,22 @@ document.getElementById('profileForm').addEventListener('submit', async e => {
    } catch (error) { console.error(error); err.textContent = 'Profile could not be saved: ' + error.message; }
 });
 async function loadSelectedProfileModules() {
-   if (!currentUser) return;
+   const userId = currentUser?.id;
+   const requestId = ++profileModulesLoadGeneration;
+   profileModulesReadyFor = null;
+   selectedProfileModules = [];
+   if (!userId) return;
    const host = document.getElementById('pfSelectedModules');
    host.innerHTML = '<span class="module">Loading your modules…</span>';
-   const { data, error } = await mabSupabase.from('student_modules').select('module_id').eq('student_id', currentUser.id);
+   const { data, error } = await mabSupabase.from('student_modules').select('module_id').eq('student_id', userId);
+   if (requestId !== profileModulesLoadGeneration || currentUser?.id !== userId) return;
    if (error) {
       host.innerHTML = '<span class="module">Could not load your modules.</span>';
       document.getElementById('moduleError').textContent = 'Modules could not be loaded: ' + error.message;
       return;
    }
    selectedProfileModules = (data || []).map(row => row.module_id);
+   profileModulesReadyFor = userId;
    renderSelectedProfileModules();
    await loadMyModuleSubmissions();
 }
@@ -1538,12 +1547,14 @@ function renderSelectedProfileModules() {
    host.innerHTML = chosen.length ? chosen.map(m => `<span class="tag">${esc(m.module_code)} <button type="button" aria-label="Remove ${esc(m.module_code)}" onclick="removeProfileModule('${esc(m.id)}')" style="border:0;background:none;color:inherit;font-weight:700;padding:0 0 0 5px">×</button></span>`).join('') : '<span class="module">No modules selected yet.</span>';
 }
 function removeProfileModule(id) {
+   if (!currentUser?.id || profileModulesReadyFor !== currentUser.id) return;
    selectedProfileModules = selectedProfileModules.filter(value => value !== id);
    renderSelectedProfileModules();
 }
 document.getElementById('addProfileModule').addEventListener('click', () => {
    const id = document.getElementById('pfModuleSelect').value;
    const err = document.getElementById('moduleError');
+   if (!currentUser?.id || profileModulesReadyFor !== currentUser.id) { err.textContent = 'Wait for your saved modules to load before making changes.'; return; }
    if (!id) { err.textContent = 'Select an approved module first.'; return; }
    if (!selectedProfileModules.includes(id)) selectedProfileModules.push(id);
    err.textContent = '';
@@ -1552,8 +1563,11 @@ document.getElementById('addProfileModule').addEventListener('click', () => {
 document.getElementById('submitModuleSuggestion').addEventListener('click', submitModuleSuggestion);
 async function saveSelectedProfileModules() {
    const err = document.getElementById('moduleError');
-   const { data: existing, error: readError } = await mabSupabase.from('student_modules').select('module_id').eq('student_id', currentUser.id);
+   const userId = currentUser?.id, requestId = profileModulesLoadGeneration;
+   if (!userId || profileModulesReadyFor !== userId) throw new Error('Your saved modules have not loaded. Reopen Profile and try again.');
+   const { data: existing, error: readError } = await mabSupabase.from('student_modules').select('module_id').eq('student_id', userId);
    if (readError) throw new Error('Could not read your saved modules: ' + readError.message);
+   if (requestId !== profileModulesLoadGeneration || profileModulesReadyFor !== userId || currentUser?.id !== userId) throw new Error('Your module selection changed while saving. Reopen Profile and try again.');
    const currentIds = (existing || []).map(row => row.module_id);
    const toAdd = selectedProfileModules.filter(id => !currentIds.includes(id));
    const toRemove = currentIds.filter(id => !selectedProfileModules.includes(id));
