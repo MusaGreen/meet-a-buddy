@@ -143,7 +143,7 @@
               </div>
               <div class="field"><label for="suEmail">Email address</label><input id="suEmail" type="email" autocomplete="email" required></div>
               <div class="field"><label for="suStudent">Student number</label><input id="suStudent" inputmode="numeric" autocomplete="off" required></div>
-              <div class="field"><label for="suDegree">Degree</label><select id="suDegree"><option>BCom Accounting</option><option>BCom Business Management</option><option>BSc Computing</option><option>LLB Law</option></select></div>
+              <div class="field"><label for="suDegree">Qualification / degree</label><input id="suDegree" type="text" autocomplete="off" maxlength="150" placeholder="e.g. BCom Financial Management" required></div>
               <div class="form-grid">
                 <div class="field"><label for="suPassword">Password</label><input id="suPassword" type="password" autocomplete="new-password" minlength="8" required></div>
                 <div class="field"><label for="suConfirm">Confirm password</label><input id="suConfirm" type="password" autocomplete="new-password" required></div>
@@ -226,10 +226,9 @@
       if (password !== $('suConfirm').value) { $('signupError').textContent = 'Passwords do not match.'; return; }
       if (!$('suTerms').checked) { $('signupError').textContent = 'Please accept the community and academic-integrity rules.'; return; }
       $('signupError').textContent = 'Creating your account…';
-      const degreeMap = {'BCom Accounting':'bcom-acc','BCom Business Management':'bcom-bm','BSc Computing':'bsc-comp','LLB Law':'ba-law'};
       const { data, error } = await supabaseClient.auth.signUp({
         email, password,
-        options: { data: { first_name: first, last_name: last, student_number: student, degree: degreeMap[$('suDegree').value] }, emailRedirectTo: APP_URL }
+        options: { data: { first_name: first, last_name: last, student_number: student, degree: $('suDegree').value.trim() }, emailRedirectTo: APP_URL }
       });
       if (error) { $('signupError').textContent = error.message; return; }
       if (data.session) { setSessionCookie(data.session); goToApp(); return; }
