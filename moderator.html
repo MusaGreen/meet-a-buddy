@@ -45,6 +45,7 @@ a{color:var(--teal)}[hidden]{display:none!important}
   <div id="accessNotice" class="notice">Checking moderator authorisation…</div>
   <div style="display:flex;justify-content:flex-end"><button id="refreshButton" class="btn secondary" type="button">Refresh queues</button></div>
   <h2>Module verification</h2><div id="moduleQueue" class="grid"><div class="panel">Loading…</div></div>
+  <h2>Partnership enquiries</h2><p>Institutional enquiries are visible to authorised moderators only.</p><div id="partnershipQueue" class="grid"><div class="panel">Loading…</div></div>
   <h2>Resource moderation</h2><div id="resourceQueue" class="grid"><div class="panel">Loading…</div></div>
  </main>
 </div>
@@ -70,7 +71,7 @@ async function showDashboard(){
  el("accessNotice").textContent="Moderator access confirmed. Review actions are available to authorised moderators only.";
  await refreshQueues();return true;
 }
-async function refreshQueues(){await Promise.all([loadModuleQueue(),loadResourceQueue()]);}
+async function refreshQueues(){await Promise.all([loadModuleQueue(),loadResourceQueue(),loadPartnershipQueue()]);}
 async function loadModuleQueue(){
  const host=el("moduleQueue");
  const result=await client.from("module_submissions").select("id,module_code,module_name,created_at").eq("status","pending").order("created_at");
@@ -89,6 +90,31 @@ async function moderateModule(id,action){
  if(result.error){notify("Moderation failed: "+result.error.message);return;}
  notify("Module "+String(result.data.status).replace("_"," ")+".");await loadModuleQueue();
 }
+async function loadPartnershipQueue(){
+ const host=el("partnershipQueue");
+ const result=await client.from("partnership_inquiries").select("id,institution_name,institution_type,contact_name,contact_email,contact_role,message,status,created_at").order("created_at",{ascending:false});
+ if(result.error){host.innerHTML='<div class="panel">Could not load partnership enquiries: '+esc(result.error.message)+'</div>';return;}
+ const rows=result.data||[];
+ if(!rows.length){host.innerHTML='<div class="panel">No partnership enquiries have been received yet.</div>';return;}
+ const labels={high_school:"High school",tvET_college:"TVET college",university:"University",university_of_technology:"University of technology",education_organisation:"Education organisation",other:"Other"};
+ const statuses=["new","reviewed","contacted","closed"];
+ host.innerHTML=rows.map(function(r){
+  return '<article class="card"><span class="tag">'+esc(r.status.toUpperCase())+'</span><h3>'+esc(r.institution_name)+'</h3><p><b>'+esc(labels[r.institution_type]||r.institution_type)+'</b> · '+esc(new Date(r.created_at).toLocaleString())+'</p><p><b>Contact:</b> '+esc(r.contact_name)+(r.contact_role?' · '+esc(r.contact_role):'')+'<br><b>Email:</b> <a href="mailto:'+esc(r.contact_email)+'">'+esc(r.contact_email)+'</a></p><p style="white-space:pre-wrap">'+esc(r.message)+'</p><label class="field">Enquiry status<select data-inquiry-status="'+esc(r.id)+'">'+statuses.map(function(s){return '<option value="'+s+'" '+(s===r.status?'selected':'')+'>'+s.charAt(0).toUpperCase()+s.slice(1)+'</option>';}).join('')+'</select></label><button class="btn primary small" data-inquiry-save="'+esc(r.id)+'">Save status</button></article>';
+ }).join("");
+}
+async function updatePartnershipStatus(id,status){
+ if(["new","reviewed","contacted","closed"].indexOf(status)<0)return;
+ const result=await client.from("partnership_inquiries").update({status:status}).eq("id",id);
+ if(result.error){notify("Could not update enquiry: "+result.error.message);return;}
+ notify("Partnership enquiry status updated.");await loadPartnershipQueue();
+}
+el("partnershipQueue").addEventListener("click",async function(event){
+ const button=event.target.closest("button[data-inquiry-save]");if(!button)return;
+ const id=button.dataset.inquirySave;
+ const select=el("partnershipQueue").querySelector('select[data-inquiry-status="'+id+'"]');
+ if(!select)return;
+ button.disabled=true;try{await updatePartnershipStatus(id,select.value);}catch(error){notify("Could not update enquiry: "+error.message);}finally{button.disabled=false;}
+});
 async function loadResourceQueue(){
  const host=el("resourceQueue");
  const result=await client.from("resources").select("id,title,description,file_name,file_path,file_type,file_size,module_id,uploaded_by,created_at").eq("status","pending").order("created_at",{ascending:true});
