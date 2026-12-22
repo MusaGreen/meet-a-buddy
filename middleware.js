@@ -3,10 +3,10 @@ import { next } from '@vercel/functions';
 const SUPABASE_URL = 'https://wsepbcyzwwhhfmmsjsat.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_CjIFZ8sQSz_RESlZSBSKYQ_ayQR1B_f';
 const COOKIE_NAME = 'mab-access-token';
-const PRIVATE_PATHS = new Set(['/app', '/app.html', '/owner.html']);
+const PRIVATE_PATHS = new Set(['/app', '/app.html']);
 
 export const config = {
-  matcher: ['/', '/app', '/app.html', '/owner.html'],
+  matcher: ['/', '/app', '/app.html'],
 };
 
 function readCookie(request, name) {
@@ -45,7 +45,7 @@ export default async function middleware(request) {
     }
 
     if (!authenticated) {
-      headers.Location = new URL('/?next=%2F' + encodeURIComponent(url.pathname.slice(1)), url.origin).toString();
+      headers.Location = new URL('/?next=%2Fapp.html', url.origin).toString();
       return new Response(null, { status: 303, headers });
     }
 
