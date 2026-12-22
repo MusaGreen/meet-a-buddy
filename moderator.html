@@ -16,7 +16,7 @@ input{padding:11px;border:1px solid #cfd9e3;border-radius:8px;font:inherit}
 button{font:inherit;cursor:pointer}.btn{border:0;border-radius:8px;padding:10px 15px;font-weight:600}.primary{background:var(--teal);color:#fff}.secondary{background:#e8eef5;color:var(--navy)}.logout{border:1px solid #cfd9e3;background:#fff;color:var(--navy);padding:8px 12px;border-radius:8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin:16px 0 28px}
 .card,.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}.card h3{margin:10px 0 6px}.card p{overflow-wrap:anywhere}
-.tag{display:inline-block;padding:4px 9px;border-radius:999px;background:#fdf1df;color:#a3640a;font-size:12px;font-weight:700}
+.tag{display:inline-block;padding:4px 9px;border-radius:999px;background:#fdf1df;color:#a3640a;font-size:12px;font-weight:700}.status-select{padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit;margin:4px 4px 0 0}.message-body{white-space:pre-wrap;overflow-wrap:anywhere}
 .small{font-size:14px;padding:8px 12px;margin:4px 4px 0 0}.notice{padding:14px;border-radius:10px;background:#e8eef5;color:var(--navy);margin:18px 0}
 .error{color:#b42318;min-height:20px;font-size:14px}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--navy);color:white;padding:12px 18px;border-radius:9px;display:none;z-index:10;max-width:90%;text-align:center}
 a{color:var(--teal)}[hidden]{display:none!important}
@@ -41,7 +41,7 @@ a{color:var(--teal)}[hidden]{display:none!important}
 <div id="dashboard" hidden>
  <header><div class="brand"><span class="mark">M</span>Meet-A-Buddy <span class="tag">MODERATOR</span></div><button id="logoutButton" class="logout" type="button">Log out</button></header>
  <main>
-  <h1>Moderation dashboard</h1><p>Review student module suggestions and uploaded learning resources.</p>
+  <h1>Moderation dashboard</h1><p>Review student module suggestions and uploaded learning resources. Partnership tickets are managed separately by the platform owner.</p>
   <div id="accessNotice" class="notice">Checking moderator authorisation…</div>
   <div style="display:flex;justify-content:flex-end"><button id="refreshButton" class="btn secondary" type="button">Refresh queues</button></div>
   <h2>Module verification</h2><div id="moduleQueue" class="grid"><div class="panel">Loading…</div></div>

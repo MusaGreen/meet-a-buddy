@@ -314,8 +314,15 @@ body.session-error .session-loading{display:grid}body.session-error .app,body.se
 </section>
 <!-- FEEDBACK -->
 <section id="feedback" class="view">
-  <div class="section-title"><div><h2>Feedback and reporting</h2><p>Use this area to report a concern or share feedback about the platform.</p></div></div>
-  <div class="panel"><div class="empty">The feedback submission workflow is not connected yet.</div></div>
+  <div class="section-title"><div><h2>Report an issue or share feedback</h2><p>Tell the Meet-A-Buddy team about a problem or suggest an improvement.</p></div></div>
+  <div class="panel" style="max-width:760px"><form id="studentIssueForm">
+    <div class="field"><label for="issueCategory">What is this about?</label><select id="issueCategory" required><option value="">Choose a category</option><option value="account_access">Login or account access</option><option value="profile">Profile or information not saving</option><option value="uploads">Uploading or viewing resources</option><option value="groups_messaging">Study groups or messaging</option><option value="sessions">Study sessions or live features</option><option value="bug">Something is not working</option><option value="suggestion">Suggestion for improvement</option><option value="other">Other</option></select></div>
+    <div class="field"><label for="issueTitle">Short title</label><input id="issueTitle" maxlength="140" minlength="5" required placeholder="For example: I cannot send a group message"></div>
+    <div class="field"><label for="issueDescription">Describe what happened</label><textarea id="issueDescription" maxlength="4000" minlength="20" required placeholder="Explain what you were trying to do and what happened instead. Do not include your password."></textarea></div>
+    <div id="issueSubmitStatus" class="module" role="status" aria-live="polite"></div><button class="btn primary" id="issueSubmitButton" type="submit">Submit report</button>
+  </form></div>
+  <div class="section-title"><div><h2>My reports</h2><p>Check the status of issues you have submitted.</p></div><button class="btn secondary small" type="button" id="refreshMyIssues">Refresh</button></div>
+  <div id="myIssueList" class="grid"><div class="empty">Your reports will appear here.</div></div>
 </section>
 <!-- PROFILE -->
 <section id="profile" class="view">
@@ -1641,6 +1648,33 @@ async function removePhoto() {
       notify('Profile photo could not be removed: ' + error.message);
    }
 }
+
+async function submitStudentIssue(event){
+ event.preventDefault();
+ if(!currentUser||!currentUser.id)return notify("Please sign in again before submitting a report.");
+ const button=document.getElementById("issueSubmitButton"),status=document.getElementById("issueSubmitStatus");
+ const category=document.getElementById("issueCategory").value,title=document.getElementById("issueTitle").value.trim(),description=document.getElementById("issueDescription").value.trim();
+ if(title.length<5||description.length<20){status.textContent="Please add a short title and at least 20 characters describing the issue.";return;}
+ button.disabled=true;status.textContent="Submitting your report…";
+ try{
+  const result=await mabSupabase.from("student_issues").insert({reporter_id:currentUser.id,category:category,title:title,description:description});
+  if(result.error)throw result.error;
+  document.getElementById("studentIssueForm").reset();status.textContent="Your report has been submitted to the Meet-A-Buddy developer team.";await loadMyStudentIssues();
+ }catch(error){status.textContent="Your report could not be submitted: "+error.message;}
+ finally{button.disabled=false;}
+}
+async function loadMyStudentIssues(){
+ if(!currentUser||!currentUser.id)return;
+ const host=document.getElementById("myIssueList");
+ const result=await mabSupabase.from("student_issues").select("id,category,title,status,created_at").eq("reporter_id",currentUser.id).order("created_at",{ascending:false});
+ if(result.error){host.textContent="Could not load your reports: "+result.error.message;return;}
+ if(!result.data||!result.data.length){host.innerHTML='<div class="empty">You have not submitted any reports yet.</div>';return;}
+ host.innerHTML=result.data.map(item=>'<article class="card"><span class="tag">'+esc(item.status.replaceAll("_"," "))+'</span><h3>'+esc(item.title)+'</h3><p>'+esc(item.category.replaceAll("_"," "))+' · '+esc(new Date(item.created_at).toLocaleString())+'</p></article>').join("");
+}
+document.getElementById("studentIssueForm").addEventListener("submit",submitStudentIssue);
+document.getElementById("refreshMyIssues").addEventListener("click",loadMyStudentIssues);
+document.querySelectorAll('button[data-view="feedback"]').forEach(button=>button.addEventListener("click",loadMyStudentIssues));
+
 setDegree(degreeId);
 function showSessionRestoreError(error) {
    console.error('Meet-A-Buddy session restoration failed:', error);
