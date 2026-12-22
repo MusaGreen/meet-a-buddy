@@ -20,6 +20,31 @@ returns boolean language sql stable security definer set search_path=''
 as $$ select exists(select 1 from private.platform_owners where user_id=(select auth.uid())); $$;
 revoke all on function private.is_platform_owner() from public, anon;
 grant execute on function private.is_platform_owner() to authenticated;
+
+create or replace function public.is_platform_owner()
+returns boolean
+language sql
+stable
+security invoker
+set search_path = ''
+as $
+  select private.is_platform_owner();
+$;
+revoke all on function public.is_platform_owner() from public, anon;
+grant execute on function public.is_platform_owner() to authenticated;
+
+drop policy if exists "Public can submit partnership enquiries" on public.partnership_inquiries;
+create policy "Public can submit partnership enquiries"
+on public.partnership_inquiries for insert to anon, authenticated
+with check (
+  status = 'new'
+  and website = ''
+  and char_length(btrim(institution_name)) between 2 and 180
+  and char_length(btrim(contact_name)) between 2 and 120
+  and char_length(contact_email) between 5 and 254
+  and char_length(btrim(message)) between 20 and 4000
+);
+
 drop policy if exists "Moderators can view partnership enquiries" on public.partnership_inquiries;
 drop policy if exists "Moderators can update partnership enquiry status" on public.partnership_inquiries;
 drop policy if exists "Platform owner can view partnership inquiries" on public.partnership_inquiries;
