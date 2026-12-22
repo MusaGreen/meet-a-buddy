@@ -3,62 +3,170 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#123a63">
-  <title>Sign in · Meet-A-Buddy</title>
+  <meta name="theme-color" content="#102f50">
+  <meta name="description" content="Meet-A-Buddy helps students find study partners, join study groups and share learning resources.">
+  <title>Meet-A-Buddy | Study better, together</title>
   <style>
-    :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d2733;background:#f3f6f9}
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,#123a63,#1d5a8f)}
-    .card{width:min(460px,100%);padding:30px;background:#fff;border-radius:18px;box-shadow:0 20px 60px #061b3080}
-    .brand{display:flex;align-items:center;gap:10px;margin-bottom:24px;color:#123a63;font-weight:700}
-    .mark{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:white;background:#123a63}
-    h1{font-size:24px;margin:0;color:#123a63}p{color:#5d6b7a;margin:6px 0 18px}
-    form{display:grid;gap:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-    label{display:grid;gap:5px;font-size:14px;font-weight:600;color:#334454}
-    input,select{width:100%;padding:10px 11px;border:1px solid #cfd9e3;border-radius:8px;font:inherit;background:#fff}
-    button{font:inherit;cursor:pointer}.primary{border:0;border-radius:8px;padding:11px;background:#118a7e;color:#fff;font-weight:700}
-    .switch{margin-top:16px;text-align:center;font-size:14px}.link{border:0;background:none;color:#087d72;text-decoration:underline}
-    .error{min-height:20px;color:#b42318;font-size:14px}.notice{padding:10px;border-radius:8px;background:#e8eef5;color:#123a63;font-size:14px}
-    .terms{display:flex;align-items:flex-start;gap:8px;font-size:13px;font-weight:400}.terms input{width:auto;margin:3px 0}
-    [hidden]{display:none!important}@media(max-width:520px){.grid{grid-template-columns:1fr}.card{padding:24px}}
+    :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#172536;background:#f7f9fc;font-synthesis:none;text-rendering:optimizeLegibility;--navy:#102f50;--navy-2:#194b76;--teal:#0d8b7d;--teal-dark:#087367;--ink:#172536;--muted:#637184;--line:#e3e9f0;--surface:#fff;--soft:#edf4f8}
+    *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:88px}body{margin:0;min-width:320px}button,input,select{font:inherit}button,a{-webkit-tap-highlight-color:transparent}a{color:inherit;text-decoration:none}.wrap{width:min(1160px,calc(100% - 48px));margin-inline:auto}
+    .site-header{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-bottom:1px solid rgba(227,233,240,.9)}
+    .nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:inline-flex;align-items:center;gap:11px;font-weight:800;letter-spacing:-.03em;color:var(--navy);font-size:18px}.brand-mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--navy);color:#fff;font-size:17px;font-weight:800;box-shadow:0 5px 12px #102f5022}
+    .nav-links{display:flex;align-items:center;gap:30px;color:#536276;font-size:14px;font-weight:600}.nav-links a:hover{color:var(--teal)}.nav-actions{display:flex;align-items:center;gap:10px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:10px;padding:11px 17px;font-weight:700;font-size:14px;cursor:pointer;transition:transform .18s ease,background .18s ease,border-color .18s ease}.btn:hover{transform:translateY(-1px)}.btn-primary{background:var(--teal);color:white;box-shadow:0 6px 16px #0d8b7d26}.btn-primary:hover{background:var(--teal-dark)}.btn-outline{background:#fff;color:var(--navy);border-color:#d7e0e9}.btn-outline:hover{border-color:#9aabba;background:#f9fbfd}.btn-light{background:#fff;color:var(--navy)}.btn-lg{padding:14px 21px;font-size:15px;border-radius:12px}
+    .hero{position:relative;overflow:hidden;background:linear-gradient(115deg,#102f50 0%,#174c75 58%,#176b78 100%);color:#fff;padding:88px 0 92px}.hero:before,.hero:after{content:"";position:absolute;border:1px solid #ffffff16;border-radius:50%;pointer-events:none}.hero:before{width:560px;height:560px;right:-110px;top:-270px}.hero:after{width:390px;height:390px;right:35px;top:-185px}
+    .hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(330px,.9fr);align-items:center;gap:64px}.eyebrow{display:inline-flex;align-items:center;gap:9px;color:#b8e9e1;text-transform:uppercase;letter-spacing:.14em;font-size:11px;font-weight:800}.eyebrow:before{content:"";width:22px;height:2px;background:#68d0bf}.hero h1{font-size:clamp(40px,5.2vw,64px);line-height:1.04;letter-spacing:-.055em;margin:20px 0 18px;max-width:650px}.hero h1 span{color:#8ee0d2}.hero-copy{font-size:17px;line-height:1.75;color:#d7e4ee;max-width:570px;margin:0}.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}.hero-note{margin-top:22px;color:#c1d2df;font-size:13px}
+    .preview{position:relative;z-index:1;background:#fff;color:var(--ink);border:1px solid #ffffff55;border-radius:22px;padding:22px;box-shadow:0 28px 70px #071d314d;transform:rotate(1deg)}.preview-top{display:flex;align-items:center;justify-content:space-between;padding-bottom:16px;border-bottom:1px solid var(--line)}.preview-title{font-weight:800;color:var(--navy);font-size:14px}.online{display:inline-flex;align-items:center;gap:7px;color:#19815c;font-size:11px;font-weight:700}.online:before{content:"";width:7px;height:7px;border-radius:50%;background:#28ad78}.preview-label{font-size:11px;color:#8793a2;text-transform:uppercase;letter-spacing:.1em;font-weight:800;margin:18px 0 10px}.buddy-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #edf1f5}.buddy-row:last-of-type{border-bottom:0}.avatar{width:39px;height:39px;border-radius:13px;background:#e3f2ef;color:#087367;display:grid;place-items:center;font-size:13px;font-weight:800;flex:none}.buddy-info{min-width:0;flex:1}.buddy-info strong{display:block;color:#243448;font-size:13px}.buddy-info small{display:block;color:#7a8797;font-size:11px;margin-top:3px}.match{font-size:10px;font-weight:800;color:#087367;background:#e6f5f1;border-radius:99px;padding:6px 8px}.preview-footer{margin-top:16px;background:#f2f7fa;border-radius:12px;padding:13px;display:flex;justify-content:space-between;align-items:center;color:#526275;font-size:11px}.preview-footer strong{color:var(--navy);font-size:12px}
+    .trust-strip{background:#fff;border-bottom:1px solid var(--line)}.trust-inner{display:flex;justify-content:center;align-items:center;gap:34px;flex-wrap:wrap;padding:21px 0;color:#647387;font-size:12px;font-weight:700}.trust-inner span{display:inline-flex;align-items:center;gap:8px}.trust-dot{width:6px;height:6px;border-radius:50%;background:var(--teal)}
+    section.content-section{padding:82px 0}.section-head{text-align:center;max-width:660px;margin:0 auto 42px}.kicker{color:var(--teal);text-transform:uppercase;letter-spacing:.14em;font-size:11px;font-weight:800}.section-head h2{font-size:clamp(29px,3.5vw,42px);line-height:1.15;letter-spacing:-.04em;color:var(--navy);margin:12px 0}.section-head p{color:var(--muted);line-height:1.7;margin:0;font-size:15px}
+    .feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.feature{background:#fff;border:1px solid var(--line);border-radius:17px;padding:25px;min-height:210px;box-shadow:0 5px 20px #102f5008}.feature-icon{width:45px;height:45px;display:grid;place-items:center;border-radius:14px;background:#e8f4f1;color:var(--teal);font-size:20px;font-weight:800}.feature h3{color:var(--navy);font-size:17px;margin:19px 0 8px}.feature p{color:var(--muted);font-size:14px;line-height:1.65;margin:0}
+    .steps-section{background:#eef4f8}.steps-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;counter-reset:steps}.step{position:relative;padding:8px 12px 8px 0}.step-number{width:38px;height:38px;border-radius:12px;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px}.step h3{color:var(--navy);margin:17px 0 7px;font-size:17px}.step p{color:var(--muted);font-size:14px;line-height:1.7;margin:0}
+    .institution-panel{background:linear-gradient(115deg,#102f50,#194f72);border-radius:22px;padding:42px 46px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:32px}.institution-panel h2{font-size:30px;letter-spacing:-.035em;margin:0 0 10px}.institution-panel p{max-width:650px;color:#d3e1eb;line-height:1.7;margin:0;font-size:14px}
+    .account-section{background:#f1f5f8}.account-layout{display:grid;grid-template-columns:.85fr 1.15fr;gap:36px;align-items:start}.account-intro h2{font-size:35px;letter-spacing:-.04em;line-height:1.12;color:var(--navy);margin:12px 0}.account-intro p{color:var(--muted);line-height:1.7;font-size:14px}.account-points{display:grid;gap:12px;margin-top:24px}.account-point{display:flex;gap:10px;align-items:flex-start;color:#536276;font-size:13px}.check{color:var(--teal);font-weight:900}
+    .auth-card{background:#fff;border:1px solid var(--line);border-radius:19px;padding:28px;box-shadow:0 14px 38px #102f5010}.auth-tabs{display:flex;gap:6px;padding:5px;background:#f0f4f7;border-radius:11px;margin-bottom:23px}.auth-tabs button{flex:1;border:0;background:transparent;border-radius:8px;padding:10px;color:#667487;font-weight:700;font-size:13px;cursor:pointer}.auth-tabs button.active{background:#fff;color:var(--navy);box-shadow:0 2px 7px #102f5012}.auth-card h2{color:var(--navy);font-size:23px;letter-spacing:-.03em;margin:0 0 5px}.auth-card .sub{font-size:13px;color:var(--muted);margin:0 0 20px}.auth-form{display:grid;gap:13px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:6px}.field label{font-size:12px;font-weight:700;color:#3c4d60}.field input,.field select{width:100%;padding:11px 12px;border:1px solid #d4dde6;border-radius:9px;background:#fff;color:var(--ink);font-size:14px;outline:none}.field input:focus,.field select:focus{border-color:var(--teal);box-shadow:0 0 0 3px #0d8b7d17}.terms{display:flex;align-items:flex-start;gap:9px;color:#647184;font-size:12px;line-height:1.5}.terms input{margin:2px 0 0;accent-color:var(--teal)}.auth-form .btn{width:100%;margin-top:3px}.auth-error{min-height:17px;color:#b42318;font-size:12px}.notice{padding:11px 12px;border-radius:9px;background:#e8f4f1;color:#176b5e;font-size:12px;line-height:1.5;margin-top:12px}.moderator-link{text-align:center;margin-top:17px;font-size:12px;color:#718093}.moderator-link a{color:var(--teal);font-weight:700}
+    .site-footer{background:#0c263f;color:#d7e2eb;padding:34px 0}.footer-inner{display:flex;align-items:center;justify-content:space-between;gap:20px}.footer-brand{color:#fff}.footer-note{font-size:12px;color:#aebfce}.footer-links{display:flex;gap:20px;font-size:12px;color:#c0ced9}.footer-links a:hover{color:#8ee0d2}
+    [hidden]{display:none!important}:focus-visible{outline:3px solid #55c8b6;outline-offset:3px}
+    @media(max-width:900px){.hero-grid{gap:36px;grid-template-columns:1fr  .85fr}.nav-links{gap:17px}.feature-grid{grid-template-columns:repeat(2,1fr)}.institution-panel{padding:34px}}
+    @media(max-width:700px){.wrap{width:min(100% - 34px,560px)}.nav{height:66px}.nav-links{display:none}.nav-actions .btn-outline{display:none}.brand{font-size:16px}.brand-mark{width:35px;height:35px}.hero{padding:64px 0 68px}.hero-grid{grid-template-columns:1fr;gap:38px}.hero h1{font-size:43px}.hero-copy{font-size:15px}.preview{max-width:470px;width:100%;margin:auto;transform:none}.trust-inner{gap:13px 22px;font-size:11px}.content-section{padding:62px 0!important}.section-head{margin-bottom:30px}.feature-grid,.steps-grid{grid-template-columns:1fr}.feature{min-height:0}.institution-panel{display:block;padding:29px 24px}.institution-panel .btn{margin-top:22px}.account-layout{grid-template-columns:1fr;gap:26px}.account-intro h2{font-size:31px}.auth-card{padding:22px}.footer-inner{align-items:flex-start;flex-direction:column}.footer-links{flex-wrap:wrap}.form-grid{grid-template-columns:1fr}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}.btn:hover{transform:none}}
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <main class="card">
-    <div class="brand"><span class="mark">M</span>Meet-A-Buddy</div>
-    <section id="loginPane">
-      <h1>Welcome back</h1><p>Log in to your study space.</p>
-      <form id="loginForm">
-        <label>Email<input id="loginEmail" type="email" autocomplete="email" required></label>
-        <label>Password<input id="loginPassword" type="password" autocomplete="current-password" required></label>
-        <div class="error" id="loginError" role="status"></div>
-        <button class="primary" type="submit">Log in</button>
-      </form>
-      <div class="switch">New here? <button class="link" type="button" data-show="signup">Create an account</button></div>
-      <div class="switch"><a class="link" href="/moderator.html">Moderator sign in</a></div>
-    </section>
-    <section id="signupPane" hidden>
-      <h1>Create your account</h1><p>Find study buddies in your degree.</p>
-      <form id="signupForm">
-        <div class="grid">
-          <label>First name<input id="suFirst" autocomplete="given-name" required></label>
-          <label>Last name<input id="suLast" autocomplete="family-name" required></label>
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="#" aria-label="Meet-A-Buddy home"><span class="brand-mark">M</span><span>Meet-A-Buddy</span></a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#how-it-works">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#institutions">For institutions</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-outline" href="#account" data-auth-target="login">Log in</a>
+        <a class="btn btn-primary" href="#account" data-auth-target="signup">Create account</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <div class="eyebrow">A better way to study together</div>
+          <h1>Study better.<br><span>Grow together.</span></h1>
+          <p class="hero-copy">Finding the right people to study with should be easier. Meet-A-Buddy helps students connect around their studies, build supportive study groups and share useful learning resources.</p>
+          <div class="hero-actions">
+            <a class="btn btn-light btn-lg" href="#account" data-auth-target="signup">Get started <span aria-hidden="true">→</span></a>
+            <a class="btn btn-outline btn-lg" href="#how-it-works">Explore the platform</a>
+          </div>
+          <div class="hero-note">A student-focused learning community. Free for students to use.</div>
         </div>
-        <label>Email<input id="suEmail" type="email" autocomplete="email" required></label>
-        <label>Student number<input id="suStudent" inputmode="numeric" required></label>
-        <label>Degree<select id="suDegree"><option>BCom Accounting</option><option>BCom Business Management</option><option>BSc Computing</option><option>LLB Law</option></select></label>
-        <div class="grid">
-          <label>Password<input id="suPassword" type="password" autocomplete="new-password" minlength="8" required></label>
-          <label>Confirm password<input id="suConfirm" type="password" autocomplete="new-password" required></label>
+        <div class="preview" aria-label="Illustration of study buddy matches">
+          <div class="preview-top"><span class="preview-title">Your study community</span><span class="online">Study together</span></div>
+          <div class="preview-label">Connect around your learning</div>
+          <div class="buddy-row"><div class="avatar">ST</div><div class="buddy-info"><strong>Study partners</strong><small>Find students with shared modules</small></div><span class="match">Connect</span></div>
+          <div class="buddy-row"><div class="avatar" style="background:#eef0fb;color:#5363a5">SG</div><div class="buddy-info"><strong>Study groups</strong><small>Learn and collaborate as a team</small></div><span class="match">Join</span></div>
+          <div class="buddy-row"><div class="avatar" style="background:#fff1df;color:#a66b16">LR</div><div class="buddy-info"><strong>Learning resources</strong><small>Share useful study material</small></div><span class="match">Share</span></div>
+          <div class="preview-footer"><span>Make studying more connected</span><strong>Meet-A-Buddy</strong></div>
         </div>
-        <label class="terms"><input id="suTerms" type="checkbox" required><span>I agree to the community and academic-integrity rules.</span></label>
-        <div class="error" id="signupError" role="status"></div>
-        <button class="primary" type="submit">Create account</button>
-      </form>
-      <div class="switch">Already registered? <button class="link" type="button" data-show="login">Log in</button></div>
+      </div>
     </section>
-    <div class="notice" id="notice" hidden></div>
+
+    <div class="trust-strip"><div class="wrap trust-inner"><span><i class="trust-dot"></i> Find study partners</span><span><i class="trust-dot"></i> Build study groups</span><span><i class="trust-dot"></i> Share resources</span><span><i class="trust-dot"></i> Learn collaboratively</span></div></div>
+
+    <section class="content-section" id="features">
+      <div class="wrap">
+        <div class="section-head"><div class="kicker">Your learning community</div><h2>Everything starts with connection.</h2><p>Bring the people and tools that support your studies into one organised learning space.</p></div>
+        <div class="feature-grid">
+          <article class="feature"><div class="feature-icon" aria-hidden="true">◎</div><h3>Find study buddies</h3><p>Connect with other students who share your academic interests and modules.</p></article>
+          <article class="feature"><div class="feature-icon" aria-hidden="true">⌘</div><h3>Build study groups</h3><p>Create or discover groups where students can learn and work towards common goals.</p></article>
+          <article class="feature"><div class="feature-icon" aria-hidden="true">↗</div><h3>Group messaging</h3><p>Keep study conversations together and make it easier to coordinate with your group.</p></article>
+          <article class="feature"><div class="feature-icon" aria-hidden="true">▤</div><h3>Share learning resources</h3><p>Upload and discover learning material through a resource library with moderation.</p></article>
+          <article class="feature"><div class="feature-icon" aria-hidden="true">◷</div><h3>Plan study sessions</h3><p>Organise study time with other students and keep your learning activities in view.</p></article>
+          <article class="feature"><div class="feature-icon" aria-hidden="true">✓</div><h3>Student-centred profiles</h3><p>Set up your academic profile and study preferences to support relevant connections.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="content-section steps-section" id="how-it-works">
+      <div class="wrap">
+        <div class="section-head"><div class="kicker">Getting started</div><h2>Three steps to a more connected study experience.</h2><p>Set up your student profile, find your people and make progress together.</p></div>
+        <div class="steps-grid">
+          <article class="step"><div class="step-number">01</div><h3>Create your account</h3><p>Register and complete your profile with your academic information and study preferences.</p></article>
+          <article class="step"><div class="step-number">02</div><h3>Find your community</h3><p>Discover study buddies and groups connected to your modules and learning interests.</p></article>
+          <article class="step"><div class="step-number">03</div><h3>Study collaboratively</h3><p>Communicate with your groups, share resources and organise study activities.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="content-section" id="institutions">
+      <div class="wrap">
+        <div class="institution-panel">
+          <div><div class="eyebrow">Institutional partnerships</div><h2>Help students feel connected to their learning.</h2><p>Meet-A-Buddy is being developed with student collaboration in mind. We welcome conversations with educational institutions interested in supporting access to structured peer-learning communities.</p></div>
+          <a class="btn btn-light" href="#account">Explore the platform <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="content-section account-section" id="account">
+      <div class="wrap account-layout">
+        <div class="account-intro">
+          <div class="kicker">Join the community</div>
+          <h2>Your next study connection starts here.</h2>
+          <p>Sign in to continue to your study space, or create an account to get started.</p>
+          <div class="account-points">
+            <div class="account-point"><span class="check">✓</span><span>Create an academic profile</span></div>
+            <div class="account-point"><span class="check">✓</span><span>Connect with students and study groups</span></div>
+            <div class="account-point"><span class="check">✓</span><span>Access shared learning resources</span></div>
+          </div>
+        </div>
+        <div class="auth-card">
+          <div class="auth-tabs" role="tablist" aria-label="Account options">
+            <button type="button" class="active" id="loginTab" role="tab" aria-selected="true" aria-controls="loginPane">Log in</button>
+            <button type="button" id="signupTab" role="tab" aria-selected="false" aria-controls="signupPane">Create account</button>
+          </div>
+          <section id="loginPane" aria-labelledby="loginTab">
+            <h2>Welcome back</h2><p class="sub">Log in to your study space.</p>
+            <form class="auth-form" id="loginForm">
+              <div class="field"><label for="loginEmail">Email address</label><input id="loginEmail" type="email" autocomplete="email" required></div>
+              <div class="field"><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
+              <div class="auth-error" id="loginError" role="status" aria-live="polite"></div>
+              <button class="btn btn-primary" type="submit">Log in to Meet-A-Buddy</button>
+            </form>
+            <div class="moderator-link">Moderator? <a href="/moderator.html">Go to moderator sign in</a></div>
+          </section>
+          <section id="signupPane" hidden aria-labelledby="signupTab">
+            <h2>Create your account</h2><p class="sub">Start building your study community.</p>
+            <form class="auth-form" id="signupForm">
+              <div class="form-grid">
+                <div class="field"><label for="suFirst">First name</label><input id="suFirst" autocomplete="given-name" required></div>
+                <div class="field"><label for="suLast">Last name</label><input id="suLast" autocomplete="family-name" required></div>
+              </div>
+              <div class="field"><label for="suEmail">Email address</label><input id="suEmail" type="email" autocomplete="email" required></div>
+              <div class="field"><label for="suStudent">Student number</label><input id="suStudent" inputmode="numeric" autocomplete="off" required></div>
+              <div class="field"><label for="suDegree">Degree</label><select id="suDegree"><option>BCom Accounting</option><option>BCom Business Management</option><option>BSc Computing</option><option>LLB Law</option></select></div>
+              <div class="form-grid">
+                <div class="field"><label for="suPassword">Password</label><input id="suPassword" type="password" autocomplete="new-password" minlength="8" required></div>
+                <div class="field"><label for="suConfirm">Confirm password</label><input id="suConfirm" type="password" autocomplete="new-password" required></div>
+              </div>
+              <label class="terms"><input id="suTerms" type="checkbox" required><span>I agree to the community and academic-integrity rules.</span></label>
+              <div class="auth-error" id="signupError" role="status" aria-live="polite"></div>
+              <button class="btn btn-primary" type="submit">Create my account</button>
+            </form>
+          </section>
+          <div class="notice" id="notice" hidden></div>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <a class="brand footer-brand" href="#"><span class="brand-mark">M</span><span>Meet-A-Buddy</span></a>
+      <div class="footer-note">A more connected way to learn.</div>
+      <nav class="footer-links" aria-label="Footer navigation"><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="/moderator.html">Moderator portal</a></nav>
+    </div>
+  </footer>
+
   <script>
     const SUPABASE_URL = 'https://wsepbcyzwwhhfmmsjsat.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_CjIFZ8sQSz_RESlZSBSKYQ_ayQR1B_f';
@@ -66,6 +174,7 @@
     const COOKIE_NAME = 'mab-access-token';
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
     const $ = id => document.getElementById(id);
+
     function setSessionCookie(session) {
       if (session?.access_token) {
         const maxAge = Math.max(60, Math.min(session.expires_in || 3600, 86400));
@@ -74,22 +183,27 @@
         document.cookie = COOKIE_NAME + '=; Path=/; Max-Age=0; SameSite=Lax; Secure';
       }
     }
-    function goToApp() {
-      location.replace('/app.html');
-    }
+    function goToApp() { location.replace('/app.html'); }
     function showAuth(which) {
-      $('loginPane').hidden = which !== 'login';
-      $('signupPane').hidden = which !== 'signup';
+      const signup = which === 'signup';
+      $('loginPane').hidden = signup;
+      $('signupPane').hidden = !signup;
+      $('loginTab').classList.toggle('active', !signup);
+      $('signupTab').classList.toggle('active', signup);
+      $('loginTab').setAttribute('aria-selected', String(!signup));
+      $('signupTab').setAttribute('aria-selected', String(signup));
       $('notice').hidden = true;
     }
-    document.querySelectorAll('[data-show]').forEach(button => button.addEventListener('click', () => showAuth(button.dataset.show)));
+    $('loginTab').addEventListener('click', () => showAuth('login'));
+    $('signupTab').addEventListener('click', () => showAuth('signup'));
+    document.querySelectorAll('[data-auth-target]').forEach(link => link.addEventListener('click', () => showAuth(link.dataset.authTarget)));
     supabaseClient.auth.onAuthStateChange((_event, session) => {
       setSessionCookie(session);
       if (session) goToApp();
     });
     (async () => {
-      const { data } = await supabaseClient.auth.getSession();
-      if (data.session) { setSessionCookie(data.session); goToApp(); }
+      const { data, error } = await supabaseClient.auth.getSession();
+      if (!error && data.session) { setSessionCookie(data.session); goToApp(); }
     })();
     $('loginForm').addEventListener('submit', async event => {
       event.preventDefault();
@@ -110,6 +224,7 @@
       if (!/^\d{6,10}$/.test(student)) { $('signupError').textContent = 'Student number must be 6–10 digits.'; return; }
       if (password.length < 8) { $('signupError').textContent = 'Password must be at least 8 characters.'; return; }
       if (password !== $('suConfirm').value) { $('signupError').textContent = 'Passwords do not match.'; return; }
+      if (!$('suTerms').checked) { $('signupError').textContent = 'Please accept the community and academic-integrity rules.'; return; }
       $('signupError').textContent = 'Creating your account…';
       const degreeMap = {'BCom Accounting':'bcom-acc','BCom Business Management':'bcom-bm','BSc Computing':'bsc-comp','LLB Law':'ba-law'};
       const { data, error } = await supabaseClient.auth.signUp({
@@ -120,10 +235,9 @@
       if (data.session) { setSessionCookie(data.session); goToApp(); return; }
       $('signupError').textContent = '';
       showAuth('login');
-      $('notice').textContent = 'Account created. Check your email for the confirmation link, then return here to log in.';
+      $('notice').textContent = 'Your account has been created. Check your email for the confirmation link, then return here to log in.';
       $('notice').hidden = false;
     });
   </script>
 </body>
 </html>
-
