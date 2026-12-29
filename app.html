@@ -554,6 +554,7 @@ let availableProfileModules = [], selectedProfileModules = [];
 let allApprovedModules = [];
 let qualificationModuleIds = null;
 let qualificationModuleMappingState = 'not-selected';
+let qualificationModuleRequest = 0;
 let moduleSelectionsLoaded = false;
 function renderQualificationModuleChecklist() {
    const host = document.getElementById('qualificationModuleChecklist');
@@ -585,14 +586,17 @@ async function refreshQualificationModuleOptions() {
    const profileSelect = document.getElementById('pfModuleSelect');
    const note = document.getElementById('moduleScopeNote');
    if (!profileSelect) return;
+   const requestId = ++qualificationModuleRequest;
+   const qualificationId = currentUser?.qualificationId || '';
    qualificationModuleIds = null;
-   qualificationModuleMappingState = currentUser?.qualificationId ? 'loading' : 'not-selected';
+   qualificationModuleMappingState = qualificationId ? 'loading' : 'not-selected';
    renderQualificationModuleChecklist();
-   if (currentUser?.qualificationId) {
+   if (qualificationId) {
       const { data, error } = await mabSupabase.from('qualification_modules')
          .select('module_id')
-         .eq('qualification_id', currentUser.qualificationId)
+         .eq('qualification_id', qualificationId)
          .eq('verification_status', 'verified');
+      if (requestId !== qualificationModuleRequest || qualificationId !== (currentUser?.qualificationId || '')) return;
       if (error) {
          qualificationModuleMappingState = 'error';
          console.warn('Qualification module mappings could not be loaded:', error);
