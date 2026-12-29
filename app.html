@@ -16,8 +16,8 @@ button{font:inherit;cursor:pointer}
 .topnav button{border:0;background:none;padding:8px 12px;border-radius:8px;color:var(--muted);white-space:nowrap}
 .topnav button.active,.topnav button:hover{background:#e8eef5;color:var(--navy)}
 .profile{font-size:14px;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:8px}
-.degree-select{border:1px solid #cfd9e3;border-radius:8px;padding:7px 10px;font:inherit;font-size:14px;color:var(--navy);background:#fff;max-width:240px}
-.degree-bar{display:none}
+
+
 .empty{color:var(--muted);padding:24px;text-align:center;border:1px dashed #cfd9e3;border-radius:14px;grid-column:1/-1}
 .shell{display:grid;grid-template-columns:230px 1fr;min-height:calc(100vh - 57px)}
 .sidebar{background:#fff;border-right:1px solid var(--line);padding:16px}
@@ -103,7 +103,7 @@ body.session-error .session-loading{display:grid}body.session-error .app,body.se
 @media(max-width:860px){
 .sidebar,.topnav,.profile{display:none}.shell{grid-template-columns:1fr}.content{padding:16px 16px 80px}
 .hero,.form-grid,.stat-grid{grid-template-columns:1fr}
-.degree-bar{display:block;padding:12px 16px 0}.degree-bar .degree-select{width:100%;max-width:none}
+
 .mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);z-index:20}
 .mobile-nav button{flex:1;border:0;background:none;padding:12px 4px;font-size:13px;color:var(--navy)}}
 </style>
@@ -156,7 +156,7 @@ body.session-error .session-loading{display:grid}body.session-error .app,body.se
 <button data-view="livechat">Live chat</button>
 <button data-view="livevideo">Live video</button>
 </nav>
-<div class="profile"><button class="me" data-view="profile" title="My profile"><div class="avatar sm" id="topAvatar">S</div><span id="userName">My account</span></button><select class="degree-select" aria-label="Filter by degree"></select><button class="logout" onclick="logout()">Log out</button></div>
+<div class="profile"><button class="me" data-view="profile" title="My profile"><div class="avatar sm" id="topAvatar">S</div><span id="userName">My account</span></button><button class="logout" onclick="logout()">Log out</button></div>
 </header>
 <div class="shell">
 <aside class="sidebar">
@@ -177,7 +177,7 @@ body.session-error .session-loading{display:grid}body.session-error .app,body.se
 <button class="side-btn" data-view="livevideo">Live video</button>
 </aside>
 <main class="content">
-<div class="degree-bar"><select class="degree-select" aria-label="Filter by degree"></select></div>
+
 <!-- DASHBOARD -->
 <section id="dashboard" class="view active">
   <div class="hero">
@@ -1192,10 +1192,7 @@ function sendLiveChat() {
 function startLiveVideo() {
    notify('Live video is not connected yet.');
 }
-document.querySelectorAll('.degree-select').forEach(s => {
-   s.innerHTML = DEGREES.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
-   s.addEventListener('change', () => { setDegree(s.value); notify('Showing ' + degree().name) });
-});
+
 /* ---- Supabase Auth ---- */
 let currentUser = null;
 let currentAuthUser = null;
@@ -1377,13 +1374,7 @@ document.getElementById('loginForm').addEventListener('submit', async e => {
    try { await startSession(data.user); notify('Welcome back, ' + currentUser.first); }
    catch (profileError) { console.error(profileError); err.textContent = 'Signed in, but profile loading failed: ' + profileError.message; }
 });
-/* Degree changes are saved to the signed-in student's Supabase profile. */
-document.querySelectorAll('.degree-select').forEach(sel => sel.addEventListener('change', async () => {
-   if (!currentUser) return;
-   currentUser.degree = sel.value;
-   const { error } = await mabSupabase.from('profiles').upsert({ id: currentUser.id, degree: sel.value }, { onConflict: 'id' });
-   if (error) notify('Degree could not be saved: ' + error.message);
-}));
+
 /* ---- Profile ---- */
 async function saveUser(changes) {
    if (!currentUser || !currentAuthUser) throw new Error('Your profile is not connected to a signed-in account. Please sign in again.');
