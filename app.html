@@ -376,10 +376,15 @@ body.session-error .session-loading{display:grid}body.session-error .app,body.se
 <div class="field"><label for="pfMode">Meeting preference</label><select id="pfMode"><option>Online</option><option>In person</option><option>Either</option></select></div>
 </div>
 <h3 style="margin-top:24px">4. My modules</h3>
-<p class="module">Choose the modules you are currently studying. These selections will be saved to your student profile.</p>
-<div class="field"><label for="pfModuleSelect">Add a currently studied, approved module</label><select id="pfModuleSelect"><option value="">Loading modules…</option></select><small class="module" id="moduleScopeNote">Choose a qualification to filter modules where official mappings are available. If no mappings exist yet, approved modules remain available.</small></div>
-<button class="btn secondary small" type="button" id="addProfileModule" style="margin-top:10px">Add selected module</button>
-<div id="pfSelectedModules" class="chips" style="margin-top:12px"></div>
+<p class="module">Choose the modules you are currently registered for. Meet-A-Buddy will show verified modules linked to your qualification. Tick only the modules you are taking now; you can update these selections later.</p>
+<div class="panel" style="margin-top:12px;padding:16px">
+  <h4 style="margin:0 0 8px;color:var(--navy)">Modules linked to your qualification</h4>
+  <div id="qualificationModuleChecklist" aria-live="polite"><span class="module">Select a qualification to view its verified modules.</span></div>
+  <small class="module" id="moduleScopeNote">Only verified qualification-to-module links are shown here.</small>
+</div>
+<div class="field" style="margin-top:14px"><label for="pfModuleSelect">Add another approved module (optional)</label><select id="pfModuleSelect"><option value="">Loading modules…</option></select><small class="module">Use this only if you are currently registered for an approved module that is not listed above.</small></div>
+<button class="btn secondary small" type="button" id="addProfileModule" style="margin-top:10px">Add module</button>
+<div style="margin-top:16px"><b class="module">Your selected modules</b><div id="pfSelectedModules" class="chips" style="margin-top:8px"></div></div>
 <div class="panel" style="margin-top:16px;padding:16px">
 <h4 style="margin:0 0 8px;color:var(--navy)">Can't find your module?</h4>
 <p class="module">Suggest it for moderator verification. It becomes available for matching only after approval.</p>
@@ -548,32 +553,67 @@ let currentFilter = 'all', storedItems = [], moderationItems = [];
 let availableProfileModules = [], selectedProfileModules = [];
 let allApprovedModules = [];
 let qualificationModuleIds = null;
+let qualificationModuleMappingState = 'not-selected';
+let moduleSelectionsLoaded = false;
+function renderQualificationModuleChecklist() {
+   const host = document.getElementById('qualificationModuleChecklist');
+   if (!host) return;
+   if (!currentUser?.qualificationId) {
+      host.innerHTML = '<span class="module">Select your qualification above to see its verified module list.</span>';
+      return;
+   }
+   if (qualificationModuleMappingState === 'loading') {
+      host.innerHTML = '<span class="module">Loading verified modules for this qualification…</span>';
+      return;
+   }
+   if (qualificationModuleMappingState === 'error') {
+      host.innerHTML = '<span class="module">The verified module list could not be loaded. Your saved selections have not been changed.</span>';
+      return;
+   }
+   if (qualificationModuleMappingState === 'unmapped') {
+      host.innerHTML = '<span class="module">A verified module list is not available for this qualification yet. You can add an approved module using the optional selector below.</span>';
+      return;
+   }
+   const linked = allApprovedModules.filter(module => qualificationModuleIds?.has(module.id));
+   host.innerHTML = linked.length ? linked.map(module => `
+      <label style="display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer">
+         <input type="checkbox" data-profile-module="${esc(module.id)}" ${selectedProfileModules.includes(module.id) ? 'checked' : ''} style="margin-top:3px">
+         <span><b>${esc(module.module_code)}</b>${module.module_name ? ' — ' + esc(module.module_name) : ''}</span>
+      </label>`).join('') : '<span class="module">No approved modules are currently available for this qualification.</span>';
+}
 async function refreshQualificationModuleOptions() {
    const profileSelect = document.getElementById('pfModuleSelect');
    const note = document.getElementById('moduleScopeNote');
    if (!profileSelect) return;
    qualificationModuleIds = null;
+   qualificationModuleMappingState = currentUser?.qualificationId ? 'loading' : 'not-selected';
+   renderQualificationModuleChecklist();
    if (currentUser?.qualificationId) {
       const { data, error } = await mabSupabase.from('qualification_modules')
          .select('module_id')
          .eq('qualification_id', currentUser.qualificationId)
          .eq('verification_status', 'verified');
       if (error) {
+         qualificationModuleMappingState = 'error';
          console.warn('Qualification module mappings could not be loaded:', error);
       } else if ((data || []).length) {
          qualificationModuleIds = new Set(data.map(row => row.module_id));
+         qualificationModuleMappingState = 'mapped';
+      } else {
+         qualificationModuleMappingState = 'unmapped';
       }
    }
-   availableProfileModules = qualificationModuleIds
-      ? allApprovedModules.filter(module => qualificationModuleIds.has(module.id))
-      : [...allApprovedModules];
-   const options = '<option value="">Select a module</option>' + availableProfileModules.map(m => `<option value="${esc(m.id)}">${esc(m.module_code)}${m.module_name ? ' — ' + esc(m.module_name) : ''}</option>`).join('');
-   profileSelect.innerHTML = availableProfileModules.length ? options : '<option value="">No approved modules mapped to this qualification yet</option>';
+   profileSelect.innerHTML = '<option value="">Select an approved module</option>' + allApprovedModules.map(m => `<option value="${esc(m.id)}">${esc(m.module_code)}${m.module_name ? ' — ' + esc(m.module_name) : ''}</option>`).join('');
    if (note) {
-      note.textContent = qualificationModuleIds
-         ? 'Showing approved modules mapped to this qualification. You can still keep previously selected modules on your profile.'
-         : 'No approved module mapping is available for this qualification yet. All approved modules are shown; only choose modules you are currently studying.';
+      note.textContent = qualificationModuleMappingState === 'mapped'
+         ? 'These are verified modules linked to your qualification. Tick only the modules you are currently registered for.'
+         : qualificationModuleMappingState === 'unmapped'
+            ? 'No verified module mapping exists yet. You may use the optional selector to add an approved module you are currently studying.'
+            : qualificationModuleMappingState === 'error'
+               ? 'The verified module mapping could not be checked. The optional selector remains available, but the checklist is not treated as complete.'
+               : 'Only verified qualification-to-module links are displayed when available.';
    }
+   renderQualificationModuleChecklist();
 }
 async function loadModuleOptions() {
    const select = document.getElementById('uploadModule');
@@ -1528,27 +1568,41 @@ document.getElementById('profileForm').addEventListener('submit', async e => {
 });
 async function loadSelectedProfileModules() {
    if (!currentUser) return;
+   moduleSelectionsLoaded = false;
    const host = document.getElementById('pfSelectedModules');
    host.innerHTML = '<span class="module">Loading your modules…</span>';
    const { data, error } = await mabSupabase.from('student_modules').select('module_id').eq('student_id', currentUser.id);
    if (error) {
       host.innerHTML = '<span class="module">Could not load your modules.</span>';
       document.getElementById('moduleError').textContent = 'Modules could not be loaded: ' + error.message;
+      moduleSelectionsLoaded = false;
       return;
    }
    selectedProfileModules = (data || []).map(row => row.module_id);
+   moduleSelectionsLoaded = true;
    renderSelectedProfileModules();
+   renderQualificationModuleChecklist();
    await loadMyModuleSubmissions();
 }
 function renderSelectedProfileModules() {
    const host = document.getElementById('pfSelectedModules');
    const chosen = allApprovedModules.filter(m => selectedProfileModules.includes(m.id));
    host.innerHTML = chosen.length ? chosen.map(m => `<span class="tag">${esc(m.module_code)} <button type="button" aria-label="Remove ${esc(m.module_code)}" onclick="removeProfileModule('${esc(m.id)}')" style="border:0;background:none;color:inherit;font-weight:700;padding:0 0 0 5px">×</button></span>`).join('') : '<span class="module">No modules selected yet.</span>';
+   renderQualificationModuleChecklist();
 }
 function removeProfileModule(id) {
    selectedProfileModules = selectedProfileModules.filter(value => value !== id);
    renderSelectedProfileModules();
 }
+document.getElementById('qualificationModuleChecklist').addEventListener('change', event => {
+   const checkbox = event.target.closest('input[data-profile-module]');
+   if (!checkbox) return;
+   const id = checkbox.dataset.profileModule;
+   if (checkbox.checked && !selectedProfileModules.includes(id)) selectedProfileModules.push(id);
+   if (!checkbox.checked) selectedProfileModules = selectedProfileModules.filter(value => value !== id);
+   document.getElementById('moduleError').textContent = '';
+   renderSelectedProfileModules();
+});
 document.getElementById('addProfileModule').addEventListener('click', () => {
    const id = document.getElementById('pfModuleSelect').value;
    const err = document.getElementById('moduleError');
@@ -1560,6 +1614,7 @@ document.getElementById('addProfileModule').addEventListener('click', () => {
 document.getElementById('submitModuleSuggestion').addEventListener('click', submitModuleSuggestion);
 async function saveSelectedProfileModules() {
    const err = document.getElementById('moduleError');
+   if (!moduleSelectionsLoaded) throw new Error('Your existing module selections have not loaded successfully. Please reopen your profile and try again; no saved modules have been removed.');
    const { data: existing, error: readError } = await mabSupabase.from('student_modules').select('module_id').eq('student_id', currentUser.id);
    if (readError) throw new Error('Could not read your saved modules: ' + readError.message);
    const currentIds = (existing || []).map(row => row.module_id);
