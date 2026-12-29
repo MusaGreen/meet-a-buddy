@@ -98,6 +98,10 @@ body.session-error .session-loading{display:grid}body.session-error .app,body.se
 .profile-grid .panel h3{margin:0 0 14px;color:var(--navy)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{display:flex;gap:6px;align-items:center;border:1px solid #cfd9e3;border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer}
 .chips input:checked+span{color:var(--teal);font-weight:600}
+.module-option{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:#fff;text-align:left;color:#1d2733}
+.module-option:hover:not(:disabled){background:#f3f8fb}.module-option:disabled{opacity:.65;cursor:default}
+.module-option small{display:block;color:var(--muted);font-size:12px}.module-option .tag{flex-shrink:0}
+
 @media(max-width:860px){.profile-grid{grid-template-columns:1fr}}
 .logout{border:1px solid #cfd9e3;background:#fff;border-radius:8px;padding:7px 10px;font-size:14px;color:var(--navy)}
 @media(max-width:860px){
@@ -214,6 +218,13 @@ body.session-error .session-loading{display:grid}body.session-error .app,body.se
       <button class="btn secondary small" type="button" data-view="profile">Manage my modules</button>
     </div>
   </div>
+  <div class="section-title"><div><h2>Invitations received</h2><p>Accept an invitation to become paired automatically.</p></div></div>
+  <div id="buddyIncomingRequests" class="grid" aria-live="polite"><div class="empty">Loading invitations…</div></div>
+  <div class="section-title"><div><h2>Invitations sent</h2><p>Requests awaiting a response.</p></div></div>
+  <div id="buddyOutgoingRequests" class="grid" aria-live="polite"><div class="empty">No outgoing invitations to show.</div></div>
+  <div class="section-title"><div><h2>My paired buddies</h2><p>Students who have accepted your invitation or whose invitation you accepted.</p></div></div>
+  <div id="buddyPairedList" class="grid" aria-live="polite"><div class="empty">No paired buddies yet.</div></div>
+  <div class="section-title"><div><h2>Students with shared modules</h2><p>Send an invitation to a student you would like to study with.</p></div></div>
   <div id="buddyGrid" class="grid" aria-live="polite"><div class="empty">Loading study-buddy matches…</div></div>
 </section>
 <!-- GROUPS -->
@@ -378,12 +389,12 @@ body.session-error .session-loading{display:grid}body.session-error .app,body.se
 <h3 style="margin-top:24px">4. My modules</h3>
 <p class="module">Choose the modules you are currently registered for. Meet-A-Buddy will show verified modules linked to your qualification. Tick only the modules you are taking now; you can update these selections later.</p>
 <div class="panel" style="margin-top:12px;padding:16px">
-  <h4 style="margin:0 0 8px;color:var(--navy)">Modules linked to your qualification</h4>
-  <div id="qualificationModuleChecklist" aria-live="polite"><span class="module">Select a qualification to view its verified modules.</span></div>
-  <small class="module" id="moduleScopeNote">Only verified qualification-to-module links are shown here.</small>
+  <h4 style="margin:0 0 8px;color:var(--navy)">Search approved UNISA modules</h4>
+  <div class="field"><label for="profileModuleSearch">Search by module code or name</label><input id="profileModuleSearch" type="search" autocomplete="off" placeholder="e.g. FIN2601 or Financial Management" aria-controls="profileModuleResults" aria-expanded="false"></div>
+  <div id="profileModuleResults" role="listbox" aria-label="Approved modules" style="display:none;border:1px solid var(--line);border-radius:10px;margin-top:8px;max-height:260px;overflow:auto"></div>
+  <small class="module" id="moduleScopeNote">Verified modules linked to your qualification will appear first. You can also search the full approved module catalogue.</small>
+  <div id="qualificationModuleChecklist" class="module" style="margin-top:6px" aria-live="polite">Select a qualification to prioritise its verified modules.</div>
 </div>
-<div class="field" style="margin-top:14px"><label for="pfModuleSelect">Add another approved module (optional)</label><select id="pfModuleSelect"><option value="">Loading modules…</option></select><small class="module">Use this only if you are currently registered for an approved module that is not listed above.</small></div>
-<button class="btn secondary small" type="button" id="addProfileModule" style="margin-top:10px">Add module</button>
 <div style="margin-top:16px"><b class="module">Your selected modules</b><div id="pfSelectedModules" class="chips" style="margin-top:8px"></div></div>
 <div class="panel" style="margin-top:16px;padding:16px">
 <h4 style="margin:0 0 8px;color:var(--navy)">Can't find your module?</h4>
@@ -493,61 +504,97 @@ function setDegree(id) {
    drawResources();
 }
 let buddyMatches = [];
+let buddyActivity = [];
 let buddyLoadRequest = 0;
+function buddyProfileCard(person, footer = '') {
+   const modules = Array.isArray(person.shared_module_codes) ? person.shared_module_codes : [];
+   const meta = [person.faculty, person.degree, person.year_of_study, person.region].filter(Boolean);
+   const preferences = [person.study_style, person.meeting_mode].filter(Boolean);
+   return `<article class="card">
+      <div class="row space"><div class="avatar">${esc((person.display_name || 'S').trim().charAt(0).toUpperCase())}</div>
+      <span class="tag green">${modules.length} shared ${modules.length === 1 ? 'module' : 'modules'}</span></div>
+      <h3>${esc(person.display_name || 'Student')}</h3>
+      <p class="module">${esc(meta.join(' • ') || 'UNISA student')}</p>
+      ${person.bio ? `<p>${esc(person.bio)}</p>` : ''}
+      <div class="chips" style="margin-top:12px">${modules.map(code => `<span class="tag">${esc(code)}</span>`).join('')}</div>
+      ${preferences.length ? `<p class="module" style="margin-top:12px">${esc(preferences.join(' • '))}</p>` : ''}
+      ${footer}
+   </article>`;
+}
 function drawBuddies() {
-   const buddyGrid = document.getElementById('buddyGrid');
-   if (!buddyGrid) return;
-   if (!buddyMatches.length) {
-      buddyGrid.innerHTML = '<div class="empty">No study-buddy matches to show yet. Add your current modules to your profile, and check again when other students have selected the same modules.</div>';
-      return;
-   }
-   buddyGrid.innerHTML = buddyMatches.map(match => {
-      const modules = Array.isArray(match.shared_module_codes) ? match.shared_module_codes : [];
-      const meta = [match.faculty, match.degree, match.year_of_study, match.region].filter(Boolean);
-      const preferences = [match.study_style, match.meeting_mode].filter(Boolean);
-      return `<article class="card">
-         <div class="row space">
-           <div class="avatar">${esc((match.display_name || 'S').trim().charAt(0).toUpperCase())}</div>
-           <span class="tag green">${Number(match.shared_module_count) || modules.length} shared ${modules.length === 1 ? 'module' : 'modules'}</span>
-         </div>
-         <h3>${esc(match.display_name || 'Student')}</h3>
-         <p class="module">${esc(meta.join(' • ') || 'UNISA student')}</p>
-         ${match.bio ? `<p>${esc(match.bio)}</p>` : ''}
-         <div class="chips" style="margin-top:12px">${modules.map(code => `<span class="tag">${esc(code)}</span>`).join('')}</div>
-         ${preferences.length ? `<p class="module" style="margin-top:12px">${esc(preferences.join(' • '))}</p>` : ''}
-      </article>`;
-   }).join('');
+   const host = document.getElementById('buddyGrid');
+   if (!host) return;
+   host.innerHTML = buddyMatches.length ? buddyMatches.map(match => buddyProfileCard(match,
+      `<button class="btn primary small" type="button" onclick="sendBuddyRequest('${esc(match.student_id)}')">Send buddy invitation</button>`
+   )).join('') : '<div class="empty">No new matches yet. Add approved modules to your profile, and students who share them will appear here when their profiles are visible.</div>';
+}
+function drawBuddyActivity() {
+   const incoming = buddyActivity.filter(item => item.direction === 'incoming');
+   const outgoing = buddyActivity.filter(item => item.direction === 'outgoing');
+   const paired = buddyActivity.filter(item => item.direction === 'paired');
+   const render = (id, items, empty, footerFor) => {
+      const host = document.getElementById(id);
+      if (!host) return;
+      host.innerHTML = items.length ? items.map(item => buddyProfileCard(item, footerFor(item))).join('') : `<div class="empty">${empty}</div>`;
+   };
+   render('buddyIncomingRequests', incoming, 'No invitations received.', item =>
+      `<div class="row" style="margin-top:12px;flex-wrap:wrap">
+         <button class="btn primary small" type="button" onclick="respondBuddyRequest('${esc(item.request_id)}','accepted')">Accept and pair</button>
+         <button class="btn secondary small" type="button" onclick="respondBuddyRequest('${esc(item.request_id)}','declined')">Decline</button>
+      </div>`);
+   render('buddyOutgoingRequests', outgoing, 'No invitations awaiting a response.', item =>
+      `<button class="btn secondary small" type="button" style="margin-top:12px" onclick="cancelBuddyRequest('${esc(item.request_id)}')">Cancel invitation</button>`);
+   render('buddyPairedList', paired, 'You have not paired with another student yet.', () =>
+      '<span class="tag green" style="margin-top:12px">PAIRED</span>');
 }
 async function loadBuddyMatches() {
    const host = document.getElementById('buddyGrid');
    if (!host || !currentUser) return;
    const requestId = ++buddyLoadRequest;
    host.innerHTML = '<div class="empty">Finding students who share your modules…</div>';
-   const { data, error } = await mabSupabase.rpc('get_buddy_matches');
+   const [matchesResult, activityResult] = await Promise.all([
+      mabSupabase.rpc('get_buddy_matches'),
+      mabSupabase.rpc('get_buddy_activity')
+   ]);
    if (requestId !== buddyLoadRequest) return;
-   if (error) {
-      console.error('Could not load buddy matches:', error);
+   if (activityResult.error) {
+      console.error('Could not load buddy invitations:', activityResult.error);
+      ['buddyIncomingRequests','buddyOutgoingRequests','buddyPairedList'].forEach(id => {
+         const node = document.getElementById(id);
+         if (node) node.innerHTML = '<div class="empty">Buddy invitations could not be loaded. Please refresh.</div>';
+      });
+   } else {
+      buddyActivity = activityResult.data || [];
+      drawBuddyActivity();
+   }
+   if (matchesResult.error) {
+      console.error('Could not load buddy matches:', matchesResult.error);
       host.innerHTML = '<div class="empty">Study-buddy matches could not be loaded. Please refresh and try again.</div>';
       return;
    }
-   buddyMatches = data || [];
-   if (!buddyMatches.length) {
-      const { data: ownModules, error: moduleError } = await mabSupabase
-         .from('student_modules')
-         .select('module_id')
-         .eq('student_id', currentUser.id);
-      if (requestId !== buddyLoadRequest) return;
-      if (moduleError) {
-         console.error('Could not check your module selections:', moduleError);
-         host.innerHTML = '<div class="empty">Your module selections could not be checked. Please try again.</div>';
-         return;
-      }
-      if (!ownModules?.length) {
-         host.innerHTML = '<div class="empty">You have not added any modules yet. Add your current modules to your profile to start finding study buddies.<br><br><button class="btn primary small" type="button" data-view="profile">Add my modules</button></div>';
-         return;
-      }
-   }
+   buddyMatches = matchesResult.data || [];
    drawBuddies();
+}
+async function sendBuddyRequest(recipientId) {
+   if (!currentUser || !recipientId) return;
+   const { error } = await mabSupabase.rpc('send_buddy_request', { p_recipient_id: recipientId });
+   if (error) return notify('Invitation could not be sent: ' + error.message);
+   notify('Buddy invitation sent.');
+   await loadBuddyMatches();
+}
+async function respondBuddyRequest(requestId, action) {
+   if (!currentUser || !requestId || !['accepted','declined'].includes(action)) return;
+   const { error } = await mabSupabase.rpc('respond_buddy_request', { p_request_id: requestId, p_action: action });
+   if (error) return notify('Invitation could not be updated: ' + error.message);
+   notify(action === 'accepted' ? 'Invitation accepted. You are now paired.' : 'Invitation declined.');
+   await loadBuddyMatches();
+}
+async function cancelBuddyRequest(requestId) {
+   if (!currentUser || !requestId) return;
+   const { error } = await mabSupabase.rpc('cancel_buddy_request', { p_request_id: requestId });
+   if (error) return notify('Invitation could not be cancelled: ' + error.message);
+   notify('Invitation cancelled.');
+   await loadBuddyMatches();
 }
 let currentFilter = 'all', storedItems = [], moderationItems = [];
 let availableProfileModules = [], selectedProfileModules = [];
@@ -560,32 +607,49 @@ function renderQualificationModuleChecklist() {
    const host = document.getElementById('qualificationModuleChecklist');
    if (!host) return;
    if (!currentUser?.qualificationId) {
-      host.innerHTML = '<span class="module">Select your qualification above to see its verified module list.</span>';
+      host.textContent = 'Choose your qualification above to prioritise its verified modules in search.';
+   } else if (qualificationModuleMappingState === 'loading') {
+      host.textContent = 'Checking verified modules linked to your qualification…';
+   } else if (qualificationModuleMappingState === 'error') {
+      host.textContent = 'Qualification-linked modules could not be checked. The full approved catalogue remains searchable.';
+   } else if (qualificationModuleMappingState === 'unmapped') {
+      host.textContent = 'No verified qualification mapping is available yet. You can still search all approved modules.';
+   } else {
+      const count = allApprovedModules.filter(module => qualificationModuleIds?.has(module.id)).length;
+      host.textContent = count ? `${count} approved modules are linked to your qualification and are prioritised in the search results.` : 'No approved modules are currently linked to this qualification.';
+   }
+}
+function renderProfileModuleSearch() {
+   const input = document.getElementById('profileModuleSearch');
+   const host = document.getElementById('profileModuleResults');
+   if (!input || !host) return;
+   const query = input.value.trim().toLowerCase();
+   const matches = allApprovedModules.filter(module =>
+      !query || module.module_code.toLowerCase().includes(query) || (module.module_name || '').toLowerCase().includes(query)
+   ).sort((a,b) => {
+      const aLinked = qualificationModuleIds?.has(a.id) ? 0 : 1;
+      const bLinked = qualificationModuleIds?.has(b.id) ? 0 : 1;
+      return aLinked - bLinked || a.module_code.localeCompare(b.module_code);
+   }).slice(0, 20);
+   host.style.display = 'block';
+   input.setAttribute('aria-expanded','true');
+   if (!matches.length) {
+      host.innerHTML = query
+         ? `<div class="empty" style="border:0">No approved module matches “${esc(input.value.trim())}”. If it is a valid UNISA module, submit it below for moderator verification.<br><button class="btn secondary small" type="button" data-open-module-suggestion>Submit for verification</button></div>`
+         : '<div class="empty" style="border:0">No approved modules are currently available.</div>';
       return;
    }
-   if (qualificationModuleMappingState === 'loading') {
-      host.innerHTML = '<span class="module">Loading verified modules for this qualification…</span>';
-      return;
-   }
-   if (qualificationModuleMappingState === 'error') {
-      host.innerHTML = '<span class="module">The verified module list could not be loaded. Your saved selections have not been changed.</span>';
-      return;
-   }
-   if (qualificationModuleMappingState === 'unmapped') {
-      host.innerHTML = '<span class="module">A verified module list is not available for this qualification yet. You can add an approved module using the optional selector below.</span>';
-      return;
-   }
-   const linked = allApprovedModules.filter(module => qualificationModuleIds?.has(module.id));
-   host.innerHTML = linked.length ? linked.map(module => `
-      <label style="display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer">
-         <input type="checkbox" data-profile-module="${esc(module.id)}" ${selectedProfileModules.includes(module.id) ? 'checked' : ''} style="margin-top:3px">
-         <span><b>${esc(module.module_code)}</b>${module.module_name ? ' — ' + esc(module.module_name) : ''}</span>
-      </label>`).join('') : '<span class="module">No approved modules are currently available for this qualification.</span>';
+   host.innerHTML = matches.map(module => {
+      const selected = selectedProfileModules.includes(module.id);
+      const linked = qualificationModuleIds?.has(module.id);
+      return `<button class="module-option" type="button" role="option" data-add-profile-module="${esc(module.id)}" aria-selected="${selected}" ${selected?'disabled':''}>
+         <span><b>${esc(module.module_code)}</b><small>${esc(module.module_name || 'Approved module')}${linked?' • Linked to your qualification':''}</small></span>
+         <span class="tag ${selected?'green':''}">${selected?'Selected':'Add'}</span>
+      </button>`;
+   }).join('');
 }
 async function refreshQualificationModuleOptions() {
-   const profileSelect = document.getElementById('pfModuleSelect');
    const note = document.getElementById('moduleScopeNote');
-   if (!profileSelect) return;
    const requestId = ++qualificationModuleRequest;
    const qualificationId = currentUser?.qualificationId || '';
    qualificationModuleIds = null;
@@ -607,31 +671,23 @@ async function refreshQualificationModuleOptions() {
          qualificationModuleMappingState = 'unmapped';
       }
    }
-   profileSelect.innerHTML = '<option value="">Select an approved module</option>' + allApprovedModules.map(m => `<option value="${esc(m.id)}">${esc(m.module_code)}${m.module_name ? ' — ' + esc(m.module_name) : ''}</option>`).join('');
-   if (note) {
-      note.textContent = qualificationModuleMappingState === 'mapped'
-         ? 'These are verified modules linked to your qualification. Tick only the modules you are currently registered for.'
-         : qualificationModuleMappingState === 'unmapped'
-            ? 'No verified module mapping exists yet. You may use the optional selector to add an approved module you are currently studying.'
-            : qualificationModuleMappingState === 'error'
-               ? 'The verified module mapping could not be checked. The optional selector remains available, but the checklist is not treated as complete.'
-               : 'Only verified qualification-to-module links are displayed when available.';
-   }
+   if (note) note.textContent = qualificationModuleMappingState === 'mapped'
+      ? 'Verified modules linked to your qualification appear first. The search also includes all other approved modules.'
+      : 'Search the full approved UNISA module catalogue. Unverified suggestions are not used for matching.';
    renderQualificationModuleChecklist();
+   renderProfileModuleSearch();
 }
 async function loadModuleOptions() {
    const select = document.getElementById('uploadModule');
-   const profileSelect = document.getElementById('pfModuleSelect');
    if (select) select.innerHTML = '<option value="">Loading modules…</option>';
-   if (profileSelect) profileSelect.innerHTML = '<option value="">Loading modules…</option>';
    const { data, error } = await mabSupabase.from('modules').select('id,module_code,module_name').order('module_code');
    if (error) {
       if (select) select.innerHTML = '<option value="">Modules unavailable</option>';
-      if (profileSelect) profileSelect.innerHTML = '<option value="">Modules unavailable</option>';
       console.error('Could not load modules:', error);
       return;
    }
    allApprovedModules = data || [];
+   availableProfileModules = allApprovedModules;
    if (select) select.innerHTML = '<option value="">Select a module</option>' + allApprovedModules.map(m => `<option value="${esc(m.module_code)}">${esc(m.module_code)}${m.module_name ? ' — ' + esc(m.module_name) : ''}</option>`).join('');
    await refreshQualificationModuleOptions();
 }
@@ -768,11 +824,11 @@ async function submitModuleSuggestion(){
    const code=codeEl.value.trim().toUpperCase(),name=nameEl.value.trim();msg.textContent='';
    if(!/^[A-Z0-9]{4,12}$/.test(code)){msg.textContent='Enter a module code using 4–12 letters or numbers.';return;}
    if(name.length<3||name.length>160){msg.textContent='Enter the official module name.';return;}
-   if(availableProfileModules.some(m=>m.module_code.toUpperCase()===code)){msg.textContent='This module is already verified. Select it from the list.';return;}
+   if(allApprovedModules.some(m=>m.module_code.toUpperCase()===code)){msg.textContent='This module is already verified. Select it from the search results.';return;}
    btn.disabled=true;const {error}=await mabSupabase.from('module_submissions').insert({module_code:code,module_name:name,submitted_by:currentUser.id});
    btn.disabled=false;
    if(error){msg.textContent=error.code==='23505'?'This module code is already awaiting review.':'Could not submit: '+error.message;return;}
-   codeEl.value='';nameEl.value='';msg.textContent='Submitted for verification. Matching is enabled after approval.';await loadMyModuleSubmissions();
+   codeEl.value='';nameEl.value='';msg.textContent='Submitted to the moderator verification queue. It becomes searchable and eligible for matching only after approval.';await loadMyModuleSubmissions();
 }
 async function reviewResource(id) {
    const item = moderationItems.find(r => String(r.id) === String(id));
@@ -1576,6 +1632,7 @@ async function loadSelectedProfileModules() {
    selectedProfileModules = (data || []).map(row => row.module_id);
    moduleSelectionsLoaded = true;
    renderSelectedProfileModules();
+   renderProfileModuleSearch();
    renderQualificationModuleChecklist();
    await loadMyModuleSubmissions();
 }
@@ -1583,28 +1640,38 @@ function renderSelectedProfileModules() {
    const host = document.getElementById('pfSelectedModules');
    const chosen = allApprovedModules.filter(m => selectedProfileModules.includes(m.id));
    host.innerHTML = chosen.length ? chosen.map(m => `<span class="tag">${esc(m.module_code)} <button type="button" aria-label="Remove ${esc(m.module_code)}" onclick="removeProfileModule('${esc(m.id)}')" style="border:0;background:none;color:inherit;font-weight:700;padding:0 0 0 5px">×</button></span>`).join('') : '<span class="module">No modules selected yet.</span>';
-   renderQualificationModuleChecklist();
+   renderProfileModuleSearch();
 }
 function removeProfileModule(id) {
    selectedProfileModules = selectedProfileModules.filter(value => value !== id);
    renderSelectedProfileModules();
 }
-document.getElementById('qualificationModuleChecklist').addEventListener('change', event => {
-   const checkbox = event.target.closest('input[data-profile-module]');
-   if (!checkbox) return;
-   const id = checkbox.dataset.profileModule;
-   if (checkbox.checked && !selectedProfileModules.includes(id)) selectedProfileModules.push(id);
-   if (!checkbox.checked) selectedProfileModules = selectedProfileModules.filter(value => value !== id);
-   document.getElementById('moduleError').textContent = '';
-   renderSelectedProfileModules();
+document.getElementById('profileModuleSearch').addEventListener('input', renderProfileModuleSearch);
+document.getElementById('profileModuleSearch').addEventListener('focus', renderProfileModuleSearch);
+document.getElementById('profileModuleResults').addEventListener('click', event => {
+   const add = event.target.closest('[data-add-profile-module]');
+   if (add) {
+      const id = add.dataset.addProfileModule;
+      if (id && !selectedProfileModules.includes(id)) selectedProfileModules.push(id);
+      document.getElementById('moduleError').textContent = '';
+      renderSelectedProfileModules();
+      renderProfileModuleSearch();
+      return;
+   }
+   if (event.target.closest('[data-open-module-suggestion]')) {
+      const query = document.getElementById('profileModuleSearch').value.trim().toUpperCase();
+      if (/^[A-Z0-9]{4,12}$/.test(query)) document.getElementById('suggestModuleCode').value = query;
+      document.getElementById('suggestModuleName').focus();
+      document.getElementById('suggestModuleCode').scrollIntoView({behavior:'smooth',block:'center'});
+   }
 });
-document.getElementById('addProfileModule').addEventListener('click', () => {
-   const id = document.getElementById('pfModuleSelect').value;
-   const err = document.getElementById('moduleError');
-   if (!id) { err.textContent = 'Select an approved module first.'; return; }
-   if (!selectedProfileModules.includes(id)) selectedProfileModules.push(id);
-   err.textContent = '';
-   renderSelectedProfileModules();
+document.addEventListener('click', event => {
+   const search = document.getElementById('profileModuleSearch');
+   const results = document.getElementById('profileModuleResults');
+   if (search && results && !search.contains(event.target) && !results.contains(event.target)) {
+      results.style.display = 'none';
+      search.setAttribute('aria-expanded','false');
+   }
 });
 document.getElementById('submitModuleSuggestion').addEventListener('click', submitModuleSuggestion);
 async function saveSelectedProfileModules() {
