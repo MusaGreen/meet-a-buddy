@@ -638,13 +638,25 @@ function renderProfileModuleSearch() {
    const expanded = document.activeElement === input || host.contains(document.activeElement);
    host.style.display = expanded ? 'block' : 'none';
    input.setAttribute('aria-expanded',String(expanded));
+   const registeredMatches = query ? allApprovedModules.filter(module =>
+      selectedProfileModules.includes(module.id) &&
+      (module.module_code.toLowerCase().includes(query) || (module.module_name || '').toLowerCase().includes(query))
+   ) : [];
+   const exactRegistered = registeredMatches.some(module =>
+      module.module_code.toLowerCase() === query || (module.module_name || '').toLowerCase() === query
+   );
+   const registeredNotice = exactRegistered
+      ? '<div class="empty" style="border:0">You have already registered this module.</div>'
+      : !matches.length && registeredMatches.length
+         ? '<div class="empty" style="border:0">Matching modules are already registered.</div>'
+         : '';
    if (!matches.length) {
-      host.innerHTML = query
+      host.innerHTML = registeredNotice || (query
          ? `<div class="empty" style="border:0">No approved module matches “${esc(input.value.trim())}”. If it is a valid UNISA module, submit it below for moderator verification.<br><button class="btn secondary small" type="button" data-open-module-suggestion>Submit for verification</button></div>`
-         : '<div class="empty" style="border:0">No more approved modules to show.</div>';
+         : '<div class="empty" style="border:0">No more approved modules to show.</div>');
       return;
    }
-   host.innerHTML = matches.map(module => {
+   host.innerHTML = registeredNotice + matches.map(module => {
       const selected = selectedProfileModules.includes(module.id);
       const linked = qualificationModuleIds?.has(module.id);
       return `<button class="module-option" type="button" role="option" data-add-profile-module="${esc(module.id)}" aria-selected="${selected}" ${selected?'disabled':''}>
