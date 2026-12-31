@@ -201,7 +201,7 @@ body.session-error .session-loading{display:grid}body.session-error .app,body.se
   </div>
   <div class="section-title"><div><h2>Get started</h2><p>Complete these steps to set up your study space.</p></div></div>
   <div class="grid">
-    <div class="card"><span class="tag">PROFILE</span><h3>Complete your profile</h3><p>Add your degree, region and study preferences.</p><button class="btn secondary small" data-view="profile">Open profile</button></div>
+    <div class="card" id="dashboardProfileCard" style="display:none"><span class="tag">PROFILE</span><h3>Complete your profile</h3><p>Add your degree, region and study preferences.</p><button class="btn secondary small" data-view="profile">Open profile</button></div>
     <div class="card"><span class="tag">RESOURCES</span><h3>Share a learning resource</h3><p>Upload material relevant to a module. Submissions are reviewed before sharing.</p><button class="btn secondary small" data-view="upload">Upload resource</button></div>
     <div class="card"><span class="tag">COMMUNITY</span><h3>Find study partners</h3><p>Buddy matching and study groups will populate when those features are connected to live student data.</p><button class="btn secondary small" data-view="buddies">Explore buddies</button></div>
   </div>
@@ -388,6 +388,8 @@ body.session-error .session-loading{display:grid}body.session-error .app,body.se
 </div>
 <h3 style="margin-top:24px">4. My modules</h3>
 <p class="module">Choose the modules you are currently registered for. Meet-A-Buddy will show verified modules linked to your qualification. Tick only the modules you are taking now; you can update these selections later.</p>
+<button class="btn secondary small" type="button" id="toggleRegisteredModules" hidden aria-expanded="false" aria-controls="profileModuleEditor" style="margin-top:10px">View or change registered modules</button>
+<div id="profileModuleEditor">
 <div class="panel" style="margin-top:12px;padding:16px">
   <h4 style="margin:0 0 8px;color:var(--navy)">Search approved UNISA modules</h4>
   <div class="field"><label for="profileModuleSearch">Search by module code or name</label><input id="profileModuleSearch" type="search" autocomplete="off" placeholder="e.g. FIN2601 or Financial Management" aria-controls="profileModuleResults" aria-expanded="false"></div>
@@ -406,6 +408,7 @@ body.session-error .session-loading{display:grid}body.session-error .app,body.se
 <button class="btn secondary small" type="button" id="submitModuleSuggestion" style="margin-top:10px">Submit module for verification</button>
 <div class="auth-error" id="moduleSubmissionError" role="status"></div>
 <div id="myModuleSubmissions" style="display:grid;gap:8px;margin-top:12px"></div>
+</div>
 </div>
 <div class="auth-error" id="moduleError"></div>
 <h3 style="margin-top:24px">5. Privacy</h3>
@@ -625,18 +628,20 @@ function renderProfileModuleSearch() {
    if (!input || !host) return;
    const query = input.value.trim().toLowerCase();
    const matches = allApprovedModules.filter(module =>
-      !query || module.module_code.toLowerCase().includes(query) || (module.module_name || '').toLowerCase().includes(query)
+      !selectedProfileModules.includes(module.id) &&
+      (!query || module.module_code.toLowerCase().includes(query) || (module.module_name || '').toLowerCase().includes(query))
    ).sort((a,b) => {
       const aLinked = qualificationModuleIds?.has(a.id) ? 0 : 1;
       const bLinked = qualificationModuleIds?.has(b.id) ? 0 : 1;
       return aLinked - bLinked || a.module_code.localeCompare(b.module_code);
    }).slice(0, 20);
-   host.style.display = 'block';
-   input.setAttribute('aria-expanded','true');
+   const expanded = document.activeElement === input || host.contains(document.activeElement);
+   host.style.display = expanded ? 'block' : 'none';
+   input.setAttribute('aria-expanded',String(expanded));
    if (!matches.length) {
       host.innerHTML = query
          ? `<div class="empty" style="border:0">No approved module matches “${esc(input.value.trim())}”. If it is a valid UNISA module, submit it below for moderator verification.<br><button class="btn secondary small" type="button" data-open-module-suggestion>Submit for verification</button></div>`
-         : '<div class="empty" style="border:0">No approved modules are currently available.</div>';
+         : '<div class="empty" style="border:0">No more approved modules to show.</div>';
       return;
    }
    host.innerHTML = matches.map(module => {
@@ -1469,6 +1474,8 @@ async function saveUser(changes) {
 const avatarHtml = u => u.photo ? `<img src="${u.photo}" alt="">` : esc((u.first || 'S')[0].toUpperCase());
 function renderUser() {
    const u = currentUser;
+   const profileCard = document.getElementById('dashboardProfileCard');
+   if (profileCard) profileCard.style.display = u && (!String(u.first || '').trim() || !String(u.last || '').trim()) ? '' : 'none';
    if (!u) return;
    document.getElementById('userName').textContent = u.preferredName || (u.first + ' ' + u.last);
    document.getElementById('topAvatar').innerHTML = avatarHtml(u);
@@ -1612,6 +1619,7 @@ document.getElementById('profileForm').addEventListener('submit', async e => {
          style: v('pfStyle'), mode: v('pfMode'), bio: v('pfBio'), visible: document.getElementById('pfVisible').checked,
          availability: [...document.querySelectorAll('#pfAvail input:checked')].map(c => c.value) });
       await saveSelectedProfileModules();
+      setModuleEditorOpen(false);
       setDegree(currentUser.degree);
       err.textContent = '';
       notify('Profile saved to Supabase');
@@ -1631,11 +1639,27 @@ async function loadSelectedProfileModules() {
    }
    selectedProfileModules = (data || []).map(row => row.module_id);
    moduleSelectionsLoaded = true;
+   setModuleEditorOpen(false);
    renderSelectedProfileModules();
    renderProfileModuleSearch();
    renderQualificationModuleChecklist();
    await loadMyModuleSubmissions();
 }
+function setModuleEditorOpen(open) {
+   const editor = document.getElementById('profileModuleEditor');
+   const toggle = document.getElementById('toggleRegisteredModules');
+   if (!editor || !toggle) return;
+   const hasModules = moduleSelectionsLoaded && selectedProfileModules.length > 0;
+   const show = !hasModules || open;
+   editor.hidden = !show;
+   toggle.hidden = !hasModules;
+   toggle.setAttribute('aria-expanded', String(show));
+   toggle.textContent = show ? 'Hide module editor' : 'View or change registered modules';
+}
+document.getElementById('toggleRegisteredModules').addEventListener('click', () => {
+   const editor = document.getElementById('profileModuleEditor');
+   setModuleEditorOpen(editor.hidden);
+});
 function renderSelectedProfileModules() {
    const host = document.getElementById('pfSelectedModules');
    const chosen = allApprovedModules.filter(m => selectedProfileModules.includes(m.id));
@@ -1644,6 +1668,7 @@ function renderSelectedProfileModules() {
 }
 function removeProfileModule(id) {
    selectedProfileModules = selectedProfileModules.filter(value => value !== id);
+   setModuleEditorOpen(true);
    renderSelectedProfileModules();
 }
 document.getElementById('profileModuleSearch').addEventListener('input', renderProfileModuleSearch);
@@ -1655,6 +1680,7 @@ document.getElementById('profileModuleResults').addEventListener('click', event 
       if (id && !selectedProfileModules.includes(id)) selectedProfileModules.push(id);
       document.getElementById('moduleError').textContent = '';
       renderSelectedProfileModules();
+      document.getElementById('profileModuleSearch').focus();
       renderProfileModuleSearch();
       return;
    }
