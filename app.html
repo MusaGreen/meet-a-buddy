@@ -110,6 +110,15 @@ body.session-error .session-loading{display:grid}body.session-error .app,body.se
 
 .mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);z-index:20}
 .mobile-nav button{flex:1;border:0;background:none;padding:12px 4px;font-size:13px;color:var(--navy)}}
+.buddy-chat-dialog{border:0;border-radius:16px;padding:22px;width:min(600px,calc(100% - 28px));max-height:90vh;color:var(--navy);background:#fff}
+.buddy-chat-dialog::backdrop{background:rgba(10,20,35,.6)}
+.buddy-chat-dialog .chat-messages{height:min(42vh,360px)}
+.buddy-alerts{position:fixed;top:16px;right:16px;width:min(340px,calc(100% - 32px));display:grid;gap:8px;z-index:75}
+.buddy-alert{display:flex;align-items:center;gap:10px;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 20px #142b4b24}
+.buddy-alert .avatar,.buddy-chat-dialog .avatar{flex-shrink:0;overflow:hidden}
+.buddy-alert .avatar img,.buddy-chat-dialog .avatar img{width:100%;height:100%;object-fit:cover}
+.buddy-alert .alert-main{flex:1;min-width:0;text-align:left;border:0;background:none;color:var(--navy);cursor:pointer;padding:0}
+.buddy-alert .alert-close{border:0;background:none;font-size:20px;color:var(--muted)}
 </style>
 </head>
 <body class="auth-loading">
@@ -465,6 +474,19 @@ body.session-error .session-loading{display:grid}body.session-error .app,body.se
 </nav>
 </div>
 <div class="toast" id="toast"></div>
+<div class="buddy-alerts" id="buddyAlerts" role="status" aria-live="polite"></div>
+<dialog class="buddy-chat-dialog" id="buddyChatDialog" aria-labelledby="buddyChatTitle">
+  <div class="row space">
+    <div class="row"><div class="avatar" id="buddyChatAvatar" aria-hidden="true">S</div><h2 id="buddyChatTitle">Private conversation</h2></div>
+    <button class="btn secondary small" type="button" id="closeBuddyChat">Close</button>
+  </div>
+  <div class="chat-messages" id="buddyChatMessages" aria-live="polite"></div>
+  <form class="chat-send" id="buddyChatForm">
+    <input id="buddyChatInput" maxlength="2000" placeholder="Write a private message…" aria-label="Private message" disabled>
+    <button class="btn primary small" type="submit" id="buddyChatSend" disabled>Send</button>
+  </form>
+  <p class="module" id="buddyChatStatus" role="status"></p>
+</dialog>
 <div class="modal" id="videoModal"><div class="modal-card"><button class="close" onclick="closeVideo()">×</button><h2 style="color:var(--navy)">Video resources</h2><p>Video playback will be enabled when the video feature is connected.</p></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -531,6 +553,147 @@ function drawBuddies() {
       `<button class="btn primary small" type="button" onclick="sendBuddyRequest('${esc(match.student_id)}')">Send buddy invitation</button>`
    )).join('') : '<div class="empty">No new matches yet. Add approved modules to your profile, and students who share them will appear here when their profiles are visible.</div>';
 }
+function installBuddyChatUI(){
+   const dialog = document.getElementById('buddyChatDialog');
+   const messages = document.getElementById('buddyChatMessages');
+   const form = document.getElementById('buddyChatForm');
+   const input = document.getElementById('buddyChatInput');
+   const send = document.getElementById('buddyChatSend');
+   const status = document.getElementById('buddyChatStatus');
+   const alerts = document.getElementById('buddyAlerts');
+   let service = null, subscribedUser = null, unsubscribe = null, active = null, generation = 0;
+   function avatar(target, person) {
+      target.replaceChildren();
+      target.textContent = (person?.displayName || 'Student').trim().charAt(0).toUpperCase() || 'S';
+      if (!person?.avatarUrl) return;
+      const img = document.createElement('img');
+      img.alt = '';
+      img.addEventListener('load', () => target.replaceChildren(img), {once:true});
+      img.src = person.avatarUrl;
+   }
+   function clearConnection() {
+      if (typeof unsubscribe === 'function') unsubscribe();
+      unsubscribe = null;
+      subscribedUser = null;
+      active = null;
+      generation++;
+      if (dialog.open) dialog.close();
+      alerts.replaceChildren();
+   }
+   function incoming(message) {
+      if (!currentUser || message.recipientId !== currentUser.id || message.senderId === currentUser.id) return;
+      if (active?.id === message.conversationId && dialog.open) {
+         openChat(active.id, active.person);
+         return;
+      }
+      const card = document.createElement('div');
+      card.className = 'buddy-alert';
+      const image = document.createElement('div');
+      image.className = 'avatar';
+      avatar(image, message.sender);
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'alert-main';
+      open.textContent = 'New message from ' + (message.sender?.displayName || 'your buddy');
+      open.addEventListener('click', () => {
+         card.remove();
+         openChat(message.conversationId, message.sender);
+      });
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'alert-close';
+      close.textContent = '×';
+      close.setAttribute('aria-label', 'Dismiss message notification');
+      close.addEventListener('click', () => card.remove());
+      card.append(image, open, close);
+      alerts.append(card);
+      setTimeout(() => card.remove(), 10000);
+   }
+   function connect() {
+      const id = currentUser?.id || null;
+      if (id === subscribedUser) return;
+      clearConnection();
+      if (id && service) {
+         subscribedUser = id;
+         unsubscribe = service.subscribe(id, incoming);
+      }
+   }
+   function renderMessages(rows) {
+      messages.replaceChildren();
+      if (!rows.length) {
+         const empty = document.createElement('div');
+         empty.className = 'empty';
+         empty.textContent = 'No messages yet. Start the conversation.';
+         messages.append(empty);
+      }
+      rows.forEach(row => {
+         const bubble = document.createElement('div');
+         bubble.className = 'chat-bubble' + (row.senderId === currentUser?.id ? ' mine' : '');
+         const body = document.createElement('div');
+         body.textContent = row.text;
+         bubble.append(body);
+         if (row.createdAt) {
+            const time = document.createElement('small');
+            time.textContent = new Date(row.createdAt).toLocaleString();
+            bubble.append(time);
+         }
+         messages.append(bubble);
+      });
+      messages.scrollTop = messages.scrollHeight;
+   }
+   async function openChat(id, person) {
+      if (!id || !currentUser) return;
+      active = {id, person};
+      const request = ++generation;
+      document.getElementById('buddyChatTitle').textContent = person?.displayName || 'Private conversation';
+      avatar(document.getElementById('buddyChatAvatar'), person);
+      input.disabled = send.disabled = true;
+      messages.replaceChildren();
+      status.textContent = service ? 'Loading conversation…' : 'Private messaging is being set up.';
+      if (!dialog.open) dialog.showModal();
+      if (!service) return;
+      try {
+         const rows = await service.loadMessages(id);
+         if (request !== generation) return;
+         renderMessages(rows);
+         status.textContent = '';
+         input.disabled = send.disabled = false;
+      } catch {
+         if (request === generation) status.textContent = 'Could not load this conversation. Please try again.';
+      }
+   }
+   document.getElementById('buddyPairedList').addEventListener('click', event => {
+      const button = event.target.closest('[data-buddy-chat]');
+      if (!button) return;
+      const item = buddyActivity.find(row => row.direction === 'paired' && String(row.request_id) === button.dataset.buddyChat);
+      if (item) openChat(item.request_id, {displayName:item.display_name, avatarUrl:item.avatar_url});
+   });
+   document.getElementById('closeBuddyChat').addEventListener('click', () => dialog.close());
+   dialog.addEventListener('close', () => { active = null; generation++; input.value = ''; });
+   form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (!service || !active || !text || send.disabled) return;
+      const id = active.id;
+      send.disabled = true;
+      status.textContent = 'Sending…';
+      try {
+         await service.sendMessage(id, text);
+         if (active?.id === id) { input.value = ''; await openChat(id, active.person); }
+      } catch {
+         if (active?.id === id) { status.textContent = 'Message could not be sent. Please try again.'; send.disabled = false; }
+      }
+   });
+   window.meetABuddyChatUI = {
+      connect,
+      register(adapter) {
+         clearConnection();
+         service = adapter;
+         connect();
+      }
+   };
+}
+installBuddyChatUI();
 function drawBuddyActivity() {
    const incoming = buddyActivity.filter(item => item.direction === 'incoming');
    const outgoing = buddyActivity.filter(item => item.direction === 'outgoing');
@@ -547,8 +710,9 @@ function drawBuddyActivity() {
       </div>`);
    render('buddyOutgoingRequests', outgoing, 'No invitations awaiting a response.', item =>
       `<button class="btn secondary small" type="button" style="margin-top:12px" onclick="cancelBuddyRequest('${esc(item.request_id)}')">Cancel invitation</button>`);
-   render('buddyPairedList', paired, 'You have not paired with another student yet.', () =>
-      '<span class="tag green" style="margin-top:12px">PAIRED</span>');
+   render('buddyPairedList', paired, 'You have not paired with another student yet.', item =>
+      `<div class="row" style="margin-top:12px"><span class="tag green">PAIRED</span>
+       <button class="btn primary small" type="button" data-buddy-chat="${esc(item.request_id)}">Message</button></div>`);
 }
 async function loadBuddyMatches() {
    const host = document.getElementById('buddyGrid');
@@ -1485,6 +1649,7 @@ async function saveUser(changes) {
 }
 const avatarHtml = u => u.photo ? `<img src="${u.photo}" alt="">` : esc((u.first || 'S')[0].toUpperCase());
 function renderUser() {
+   window.meetABuddyChatUI?.connect();
    const u = currentUser;
    const profileCard = document.getElementById('dashboardProfileCard');
    if (profileCard) profileCard.style.display = u && (!String(u.first || '').trim() || !String(u.last || '').trim()) ? '' : 'none';
