@@ -113,6 +113,10 @@ body.session-error .session-loading{display:grid}body.session-error .app,body.se
 .buddy-chat-dialog{border:0;border-radius:16px;padding:22px;width:min(600px,calc(100% - 28px));max-height:90vh;color:var(--navy);background:#fff}
 .buddy-chat-dialog::backdrop{background:rgba(10,20,35,.6)}
 .buddy-chat-dialog .chat-messages{height:min(42vh,360px)}
+.buddy-attachment-preview{display:flex;align-items:center;gap:10px;margin:8px 0;overflow-wrap:anywhere}
+.buddy-attachment-preview[hidden]{display:none}
+.buddy-attachment-preview img,.buddy-attachment-preview video,.buddy-message-media{max-width:100%;max-height:220px;border-radius:8px}
+.buddy-chat-dialog .chat-send{flex-wrap:wrap}
 .buddy-alerts{position:fixed;top:16px;right:16px;width:min(340px,calc(100% - 32px));display:grid;gap:8px;z-index:75}
 .buddy-alert{display:flex;align-items:center;gap:10px;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 20px #142b4b24}
 .buddy-alert .avatar,.buddy-chat-dialog .avatar{flex-shrink:0;overflow:hidden}
@@ -481,8 +485,11 @@ body.session-error .session-loading{display:grid}body.session-error .app,body.se
     <button class="btn secondary small" type="button" id="closeBuddyChat">Close</button>
   </div>
   <div class="chat-messages" id="buddyChatMessages" aria-live="polite"></div>
+  <div id="buddyAttachmentPreview" class="buddy-attachment-preview" hidden></div>
   <form class="chat-send" id="buddyChatForm">
     <input id="buddyChatInput" maxlength="2000" placeholder="Write a private message…" aria-label="Private message" disabled>
+    <button class="btn secondary small" type="button" id="buddyAttachButton" disabled>Attach media</button>
+    <input type="file" id="buddyAttachInput" accept="image/*,video/*,audio/*" hidden aria-label="Choose media">
     <button class="btn primary small" type="submit" id="buddyChatSend" disabled>Send</button>
   </form>
   <p class="module" id="buddyChatStatus" role="status"></p>
@@ -560,6 +567,51 @@ function installBuddyChatUI(){
    const input = document.getElementById('buddyChatInput');
    const send = document.getElementById('buddyChatSend');
    const status = document.getElementById('buddyChatStatus');
+   const attachButton = document.getElementById('buddyAttachButton');
+   const attachInput = document.getElementById('buddyAttachInput');
+   const preview = document.getElementById('buddyAttachmentPreview');
+   let attachment = null, previewUrl = null;
+   function clearAttachment() {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      attachment = previewUrl = null;
+      attachInput.value = '';
+      preview.replaceChildren();
+      preview.hidden = true;
+   }
+   function mediaElement(url, type) {
+      const tag = type.startsWith('image/') ? 'img' : type.startsWith('video/') ? 'video' : type.startsWith('audio/') ? 'audio' : '';
+      if (!tag) return null;
+      const element = document.createElement(tag);
+      element.className = 'buddy-message-media';
+      if (tag === 'img') element.alt = 'Message attachment';
+      else element.controls = true;
+      element.src = url;
+      return element;
+   }
+   attachButton.addEventListener('click', () => attachInput.click());
+   attachInput.addEventListener('change', () => {
+      const file = attachInput.files[0];
+      clearAttachment();
+      if (!file) return;
+      if (!/^(image|video|audio)\//.test(file.type) || file.size > 50 * 1024 * 1024) {
+         status.textContent = 'Choose an image, video or audio file up to 50 MB.';
+         return;
+      }
+      attachment = file;
+      previewUrl = URL.createObjectURL(file);
+      const media = mediaElement(previewUrl, file.type);
+      if (media) preview.append(media);
+      const label = document.createElement('span');
+      label.textContent = file.name;
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'btn secondary small';
+      remove.textContent = 'Remove';
+      remove.addEventListener('click', clearAttachment);
+      preview.append(label, remove);
+      preview.hidden = false;
+      status.textContent = '';
+   });
    const alerts = document.getElementById('buddyAlerts');
    let service = null, subscribedUser = null, unsubscribe = null, active = null, generation = 0;
    function avatar(target, person) {
@@ -583,7 +635,7 @@ function installBuddyChatUI(){
    function incoming(message) {
       if (!currentUser || message.recipientId !== currentUser.id || message.senderId === currentUser.id) return;
       if (active?.id === message.conversationId && dialog.open) {
-         openChat(active.id, active.person);
+         refreshMessages(active.id);
          return;
       }
       const card = document.createElement('div');
@@ -630,8 +682,20 @@ function installBuddyChatUI(){
          const bubble = document.createElement('div');
          bubble.className = 'chat-bubble' + (row.senderId === currentUser?.id ? ' mine' : '');
          const body = document.createElement('div');
-         body.textContent = row.text;
-         bubble.append(body);
+         body.textContent = row.text || '';
+         if (row.text) bubble.append(body);
+         if (row.attachment?.url) {
+            const media = mediaElement(row.attachment.url, row.attachment.contentType || '');
+            if (media) bubble.append(media);
+            else {
+               const link = document.createElement('a');
+               link.href = row.attachment.url;
+               link.textContent = row.attachment.name || 'Open attachment';
+               link.target = '_blank';
+               link.rel = 'noopener noreferrer';
+               bubble.append(link);
+            }
+         }
          if (row.createdAt) {
             const time = document.createElement('small');
             time.textContent = new Date(row.createdAt).toLocaleString();
@@ -641,13 +705,23 @@ function installBuddyChatUI(){
       });
       messages.scrollTop = messages.scrollHeight;
    }
+   async function refreshMessages(id) {
+      const request = generation;
+      try {
+         const rows = await service.loadMessages(id);
+         if (request === generation && active?.id === id && dialog.open) renderMessages(rows);
+      } catch {
+         if (request === generation && active?.id === id) status.textContent = 'Could not refresh this conversation.';
+      }
+   }
    async function openChat(id, person) {
       if (!id || !currentUser) return;
       active = {id, person};
       const request = ++generation;
       document.getElementById('buddyChatTitle').textContent = person?.displayName || 'Private conversation';
       avatar(document.getElementById('buddyChatAvatar'), person);
-      input.disabled = send.disabled = true;
+      input.disabled = send.disabled = attachButton.disabled = true;
+      clearAttachment();
       messages.replaceChildren();
       status.textContent = service ? 'Loading conversation…' : 'Private messaging is being set up.';
       if (!dialog.open) dialog.showModal();
@@ -658,6 +732,7 @@ function installBuddyChatUI(){
          renderMessages(rows);
          status.textContent = '';
          input.disabled = send.disabled = false;
+         attachButton.disabled = service.supportsAttachments !== true;
       } catch {
          if (request === generation) status.textContent = 'Could not load this conversation. Please try again.';
       }
@@ -669,19 +744,23 @@ function installBuddyChatUI(){
       if (item) openChat(item.request_id, {displayName:item.display_name, avatarUrl:item.avatar_url});
    });
    document.getElementById('closeBuddyChat').addEventListener('click', () => dialog.close());
-   dialog.addEventListener('close', () => { active = null; generation++; input.value = ''; });
+   dialog.addEventListener('close', () => { active = null; generation++; input.value = ''; clearAttachment(); });
    form.addEventListener('submit', async event => {
       event.preventDefault();
       const text = input.value.trim();
-      if (!service || !active || !text || send.disabled) return;
+      if (!service || !active || (!text && !attachment) || send.disabled) return;
       const id = active.id;
-      send.disabled = true;
-      status.textContent = 'Sending…';
+      send.disabled = attachButton.disabled = true;
+      status.textContent = attachment ? 'Uploading and sending…' : 'Sending…';
       try {
-         await service.sendMessage(id, text);
+         await service.sendMessage(id, text, attachment || undefined);
          if (active?.id === id) { input.value = ''; await openChat(id, active.person); }
       } catch {
-         if (active?.id === id) { status.textContent = 'Message could not be sent. Please try again.'; send.disabled = false; }
+         if (active?.id === id) {
+            status.textContent = 'Message could not be sent. Please try again.';
+            send.disabled = false;
+            attachButton.disabled = service.supportsAttachments !== true;
+         }
       }
    });
    window.meetABuddyChatUI = {
